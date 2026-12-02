@@ -512,7 +512,8 @@ var PER_CONFIG = {
       '<div class="m">or drag and drop them here</div>' +
       '<input type="file" id="per-file" accept="image/*" multiple hidden></div>' +
       '<div class="m" id="per-fold"></div><div id="per-grid" class="grid"></div>' +
-      '<div class="m">Photos are shrunk automatically, saved in a new Google Drive folder named like the report tab, and used to build the Photo Documentation (Google Doc). The first photo comes first in the Doc, use \u25C0 \u25B6 to reorder. Up to 20 photos fit neatly on one page. Optional.</div>';
+      '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="per-phna"> <b>No photo (NA)</b> <span class="m" style="margin:0">Tick only if there are no event photos.</span></label>' +
+      '<div class="m">Required: add at least one photo or tick NA. Photos are shrunk automatically and saved in their own Google Drive photo folder (named like the report files). They are also used to build the Photo Documentation (Google Doc), which is saved outside that folder. The first photo comes first in the Doc, use \u25C0 \u25B6 to reorder. Up to 20 photos fit neatly on one page.</div>';
 
     var html = '<div id="per-box"><h2>Post Event Report <span id="per-st" class="pst pend">PENDING</span></h2><div class="sub">' + esc(ev.name) + ' \u00B7 ' + esc(mdy(ev.date)) + '</div>' +
       '<div class="tabs"><button type="button" class="on" data-tab="1">1 \u00B7 Report details</button>' +
@@ -527,7 +528,7 @@ var PER_CONFIG = {
     perFetch(true);                                           // also warms up the server so "Improve writing" is quick
 
     function renderLinks() {
-      var items = [['sheetUrl', '\uD83D\uDCCA Sheet file'], ['folderUrl', '\uD83D\uDCC1 Folder file'], ['docUrl', '\uD83D\uDCC4 Docs file']];
+      var items = [['sheetUrl', '\uD83D\uDCCA Sheet file'], ['folderUrl', '\uD83D\uDCC1 Photo folder'], ['docUrl', '\uD83D\uDCC4 Docs file']];
       $('per-lnks').innerHTML = items.map(function (x) {
         return L[x[0]] ? '<a class="lnk" target="_blank" rel="noopener" href="' + esc(L[x[0]]) + '">' + x[1] + '</a>'
                        : '<span class="lnk off" title="Available after sending">' + x[1] + '</span>';
@@ -588,9 +589,10 @@ var PER_CONFIG = {
           '<label>Promoter\u2019s name</label><input type="text" data-pi="' + i + '" data-pf="name" value="' + pv(i, 'name') + '">' +
           '<label>Promoter\u2019s username</label><input type="text" data-pi="' + i + '" data-pf="user" value="' + pv(i, 'user') + '">' +
           '<label>Promoter type</label><select data-pi="' + i + '" data-pf="type"><option value="">Select\u2026</option><option' + (p.type === 'Old' ? ' selected' : '') + '>Old</option><option' + (p.type === 'New' ? ' selected' : '') + '>New</option></select>' +
-          '<label>Promoter\u2019s photo link (optional, filled in automatically when you create the Doc)</label><input type="text" data-pi="' + i + '" data-pf="photo" value="' + esc(p.docUrl || p.photo || '') + '">' +
-          '<label>Promoter\u2019s photos</label><div class="drop" data-pdrop="' + i + '"><div class="big">\uD83D\uDCF7 Add photos of this promoter</div><div class="m">Tap, or drag and drop them here</div><input type="file" data-pfile="' + i + '" accept="image/*" multiple hidden></div>' +
+          '<label>Promoter\u2019s photo link (optional, filled in automatically when you press Send everything)</label><input type="text" data-pi="' + i + '" data-pf="photo" value="' + esc(p.docUrl || p.photo || '') + '">' +
+          '<label>Promoter\u2019s photos <span style="color:#b91c1c">* required, or tick NA</span></label><div class="drop" data-pdrop="' + i + '"><div class="big">\uD83D\uDCF7 Add photos of this promoter</div><div class="m">Tap, or drag and drop them here</div><input type="file" data-pfile="' + i + '" accept="image/*" multiple hidden></div>' +
           '<div class="grid" id="per-pgrid-' + i + '"></div><div class="m" id="per-pmsg-' + i + '"></div>' +
+          '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-pi="' + i + '" data-pf="na"' + (p.na ? ' checked' : '') + '> <b>No photo (NA)</b></label>' +
           '</div>';
       }).join('') + docCard();
       PRL.forEach(function (p, i) { renderP(i); });
@@ -598,10 +600,9 @@ var PER_CONFIG = {
     function docCard() {
       var u = '';
       for (var i = 0; i < PRL.length; i++) if (PRL[i].docUrl) { u = PRL[i].docUrl; break; }
-      return '<div style="border:2px solid #2563eb;border-radius:10px;padding:10px;margin:8px 0"><b>One Google Doc for all promoters</b>' +
-        '<div class="m" style="margin:4px 0 8px">All promoters and their photos go into one Google Doc, one section per promoter, in the order shown above. Photos are shrunk automatically and saved in one new Google Drive folder named like the report tab. Use \u25C0 \u25B6 on a photo to reorder it. Up to 20 photos fit neatly on one page. Optional.</div>' +
-        '<div class="btns"><button type="button" class="sav" data-pdocall="1">Create the Google Doc</button></div><div class="m" id="per-pall-msg"></div>' +
-        '<div class="lnks" id="per-pall-link">' + (u ? '<a class="lnk" target="_blank" rel="noopener" href="' + esc(u) + '">\uD83D\uDC65 Promoter photo Doc (all promoters)</a>' : '') + '</div></div>';
+      return '<div style="border:2px solid #2563eb;border-radius:10px;padding:10px;margin:8px 0"><b>One Google Doc for all promoters: Promoters Photo</b>' +
+        '<div class="m" style="margin:4px 0 8px">It is created automatically when you press <b>Send everything</b>. One section per promoter, in the order shown above. Use \u25C0 \u25B6 on a photo to reorder it. Each promoter needs at least one photo or the NA tick.</div>' +
+        '<div class="lnks" id="per-pall-link">' + (u ? '<a class="lnk" target="_blank" rel="noopener" href="' + esc(u) + '">\uD83D\uDC65 Promoters Photo (Doc)</a>' : '') + '</div></div>';
     }
     function renderP(i) {
       var g = $('per-pgrid-' + i); if (!g) return;
@@ -618,41 +619,41 @@ var PER_CONFIG = {
       }
       pm.textContent = bad ? bad + ' photo(s) could not be read (try JPG or PNG).' : (pPh[i].length ? pPh[i].length + ' photo' + (pPh[i].length > 1 ? 's' : '') + ' ready.' : '');
     }
-    async function makeAllDoc() {
-      var pm = $('per-pall-msg'), btn = ov.querySelector('[data-pdocall]'), use = [], total = 0, done = 0, u, i, k;
+    /* called by Send everything: promoter photos -> temporary folder -> ONE Doc "Promoters Photo" in the event folder */
+    async function sendPromoters(eventFolderId, onStep) {
+      var use = [], total = 0, done = 0, u, i, k, plist = [], tempId = '';
       PRL.forEach(function (p, n) { if ((pPh[n] || []).length) { use.push(n); total += pPh[n].length; } });
-      if (!use.length) { pm.textContent = 'Add at least one photo to a promoter first.'; return; }
-      for (u = 0; u < use.length; u++) if (!PRL[use[u]].name) { pm.textContent = 'Enter the name of Promoter ' + (use[u] + 1) + ' first.'; return; }
-      btn.disabled = true;
-      try {
-        var fu = (window.__perStatus && window.__perStatus(key).folderUrl) || '', plist = [];
-        pm.textContent = 'Creating folder...';
-        var f = await postRetry({ action: 'promoterFolder', eventName: ev.name, eventDateText: mdy(ev.date), parentFolderUrl: fu, promoter: '' }, 1);
+      if (total) {
+        var f = await postRetry({ action: 'promoterFolder', temp: true, eventName: ev.name, eventDateText: mdy(ev.date), parentFolderUrl: 'https://drive.google.com/drive/folders/' + eventFolderId, promoter: '' }, 1);
+        tempId = f.folderId;
         for (u = 0; u < use.length; u++) {
-          i = use[u]; var tag = 'P' + ('0' + (u + 1)).slice(-2);
+          i = use[u];
           for (k = 0; k < pPh[i].length; k++) {
-            done++; pm.textContent = 'Uploading photos (' + done + ' of ' + total + ')...';
-            await postRetry({ action: 'promoterPhoto', folderId: f.folderId, promoterIndex: u + 1, index: k + 1, replace: done === 1, mime: 'image/jpeg', data: await toB64(pPh[i][k].blob) }, 2);
+            done++; onStep('Uploading promoter photos (' + done + ' of ' + total + ')');
+            await postRetry({ action: 'promoterPhoto', folderId: tempId, promoterIndex: i + 1, index: k + 1, replace: done === 1, mime: 'image/jpeg', data: await toB64(pPh[i][k].blob) }, 2);
           }
-          plist.push({ tag: tag, name: PRL[i].name, user: PRL[i].user || '', type: PRL[i].type || '' });
         }
-        pm.textContent = 'Creating the Google Doc...';
-        var d = await postRetry({ action: 'promoterDoc', folderId: f.folderId, eventName: ev.name, location: val('venue'), dateLong: longDate(ev.date), promoters: plist }, 1);
-        use.forEach(function (n) {
-          PRL[n].docUrl = d.docUrl; PRL[n].folderUrl = f.folderUrl || '';
-          var inp = ov.querySelector('[data-pi="' + n + '"][data-pf="photo"]'); if (inp) inp.value = d.docUrl;
-        });
-        savePrs();
-        $('per-pall-link').innerHTML = '<a class="lnk" target="_blank" rel="noopener" href="' + esc(d.docUrl) + '">\uD83D\uDC65 Promoter photo Doc (all promoters)</a>' + (f.folderUrl ? '<a class="lnk" target="_blank" rel="noopener" href="' + esc(f.folderUrl) + '">\uD83D\uDCC1 Promoter photos folder</a>' : '');
-        pm.innerHTML = '<span class="okk">\u2705 One Doc created for ' + use.length + ' promoter' + (use.length > 1 ? 's' : '') + '. Its link is now in Event Details.</span>';
-      } catch (e) {
-        pm.innerHTML = '<span class="bad">Could not create the Doc: ' + esc(e.message) + '. If it says unknown action, update promoter-doc.gs in your Apps Script and redeploy a new version.</span>';
       }
-      btn.disabled = false;
+      PRL.forEach(function (p, n) { plist.push({ tag: 'P' + ('0' + (n + 1)).slice(-2), name: p.name || '', user: p.user || '', type: p.type || '' }); });
+      onStep('Creating the Promoters Photo Doc');
+      var d = await postRetry({ action: 'promoterDoc', folderId: tempId || eventFolderId, parentFolderId: eventFolderId, cleanup: !!tempId, noPhotos: !total, eventName: ev.name, location: val('venue'), dateLong: longDate(ev.date), promoters: plist }, 1);
+      PRL.forEach(function (p, n) {
+        p.docUrl = d.docUrl;
+        var inp = ov.querySelector('[data-pi="' + n + '"][data-pf="photo"]'); if (inp) inp.value = d.docUrl;
+      });
+      savePrs();
+      var lk = $('per-pall-link'); if (lk) lk.innerHTML = '<a class="lnk" target="_blank" rel="noopener" href="' + esc(d.docUrl) + '">\uD83D\uDC65 Promoters Photo (Doc)</a>';
+      return d.docUrl;
+    }
+    function promoterProblem() {                                // every promoter needs a photo or the NA tick
+      for (var n = 0; n < PRL.length; n++) {
+        if (!(pPh[n] || []).length && !PRL[n].na) return 'Add a photo or tick NA for Promoter ' + (n + 1) + '.';
+      }
+      return '';
     }
     function prInput(e) {
       var t = e.target; if (!t.dataset || t.dataset.pf == null) return;
-      var i = Number(t.dataset.pi); PRL[i][t.dataset.pf] = t.value;
+      var i = Number(t.dataset.pi); PRL[i][t.dataset.pf] = t.type === 'checkbox' ? t.checked : t.value;
       if (t.dataset.pf === 'photo') PRL[i].docUrl = '';
       savePrs();
     }
@@ -661,10 +662,9 @@ var PER_CONFIG = {
     ['dragover', 'dragenter'].forEach(function (n) { ov.addEventListener(n, function (e) { var d = e.target.closest && e.target.closest('[data-pdrop]'); if (d) { e.preventDefault(); d.classList.add('over'); } }); });
     ['dragleave', 'drop'].forEach(function (n) { ov.addEventListener(n, function (e) { var d = e.target.closest && e.target.closest('[data-pdrop]'); if (d) { e.preventDefault(); d.classList.remove('over'); if (n === 'drop') addP(Number(d.dataset.pdrop), e.dataTransfer.files); } }); });
     ov.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-padd],[data-prdel],[data-pdocall],[data-pdrop],[data-prm],[data-pmv]'); if (!t) return;
+      var t = e.target.closest('[data-padd],[data-prdel],[data-pdrop],[data-prm],[data-pmv]'); if (!t) return;
       if (t.dataset.padd) { PRL.push({}); renderPrs(); savePrs(); }
       else if (t.dataset.prdel != null) { var i = Number(t.dataset.prdel); if (!confirm('Remove promoter ' + (i + 1) + '?')) return; (pPh[i] || []).forEach(function (x) { URL.revokeObjectURL(x.url); }); PRL.splice(i, 1); pPh.splice(i, 1); renderPrs(); savePrs(); }
-      else if (t.dataset.pdocall != null) makeAllDoc();
       else if (t.dataset.pmv != null) { var q = t.dataset.pmv.split(','), px = Number(q[0]), pk = Number(q[1]), pd = Number(q[2]), pj = pk + pd; if (pPh[px] && pj >= 0 && pj < pPh[px].length) { var tmp = pPh[px][pk]; pPh[px][pk] = pPh[px][pj]; pPh[px][pj] = tmp; renderP(px); } }
       else if (t.dataset.prm != null) { var a = t.dataset.prm.split(','), x = Number(a[0]), k = Number(a[1]); URL.revokeObjectURL(pPh[x][k].url); pPh[x].splice(k, 1); renderP(x); }
       else if (t.dataset.pdrop != null && e.target.tagName !== 'INPUT') ov.querySelector('[data-pfile="' + t.dataset.pdrop + '"]').click();
@@ -708,10 +708,20 @@ var PER_CONFIG = {
       ['venue', 'preparedBy'].forEach(function (id) { var el = $('per-' + id); if (!data[id]) { el.classList.add('err'); missing = true; } });
       if (missing) { showTab(1); say('<div class="bad">Please fill in the highlighted fields (Event Venue and Prepared by).</div>'); return; }
 
+      /* photos are required: at least one photo, or the NA tick, for the report and for every promoter */
+      if (!photos.length && !$('per-phna').checked) { showTab(2); say('<div class="bad">Add at least one event photo, or tick No photo (NA), in the Photos tab.</div>'); return; }
+      var pp = promoterProblem();
+      if (pp) { showTab(1); say('<div class="bad">' + esc(pp) + '</div>'); var pe = $('per-prs'); if (pe && pe.scrollIntoView) pe.scrollIntoView({ block: 'center' }); return; }
+      for (var q = 0; q < PRL.length; q++) {
+        if ((pPh[q] || []).length && !(PRL[q].name || '').trim()) { showTab(1); say('<div class="bad">Enter the name of Promoter ' + (q + 1) + '.</div>'); return; }
+      }
+
       setBusy(true);
       var has = photos.length > 0;
       var st = [{ t: 'Saving report to Google Sheet', s: 'run' }];
-      if (has) { st.push({ t: 'Uploading photos to Google Drive', s: 'wait' }); st.push({ t: 'Creating Google Doc (Photo Documentation)', s: 'wait' }); }
+      if (has) st.push({ t: 'Uploading photos to the Drive photo folder', s: 'wait' });
+      st.push({ t: 'Creating Photo Documentation (Google Doc)', s: 'wait' });
+      st.push({ t: 'Creating Promoters Photo (Google Doc)', s: 'wait' });
       st.push({ t: 'Updating Event Details list', s: 'wait' });
       steps(st);
       var cur = 0;
@@ -720,19 +730,27 @@ var PER_CONFIG = {
         var r = await postRetry(data, 1);
         st[0].t = 'Report saved to Google Sheet'; st[0].s = 'ok';
         L.sheetUrl = r.sheetUrl; L.folderUrl = r.folderUrl; renderLinks();
+        var n = 1, photoFolderId = '';
         if (has) {
-          cur = 1; st[1].s = 'run';
+          cur = n; st[cur].s = 'run';
           for (var i = 0; i < photos.length; i++) {
-            st[1].t = 'Uploading photos to Google Drive (' + (i + 1) + ' of ' + photos.length + ')'; steps(st);
+            st[cur].t = 'Uploading photos to the Drive photo folder (' + (i + 1) + ' of ' + photos.length + ')'; steps(st);
             var b64 = await toB64(photos[i].blob);
-            await postRetry({ action: 'photo', folderId: r.folderId, index: i + 1, replace: i === 0, mime: 'image/jpeg', data: b64 }, 2);
+            var pr = await postRetry({ action: 'photo', folderId: r.folderId, tab: r.tab, index: i + 1, replace: i === 0, mime: 'image/jpeg', data: b64 }, 2);
+            photoFolderId = pr.photoFolderId || photoFolderId;
+            if (pr.photoFolderUrl) L.folderUrl = pr.photoFolderUrl;
           }
-          st[1].t = 'Photos saved to Drive folder (' + photos.length + ')'; st[1].s = 'ok';
-          cur = 2; st[2].s = 'run'; steps(st);
-          var d = await postRetry({ action: 'doc', folderId: r.folderId, tab: r.tab, location: data.venue, eventName: data.eventName, dateLong: longDate(ev.date) }, 1);
-          st[2].t = 'Google Doc created'; st[2].s = 'ok'; L.docUrl = d.docUrl; renderLinks();
+          renderLinks();
+          st[cur].t = 'Photos saved to the Drive photo folder (' + photos.length + ')'; st[cur].s = 'ok'; n++;
         }
-        cur = st.length - 1; st[cur].s = 'run'; steps(st);        // Event Details list (non-blocking if it fails)
+        cur = n; st[cur].s = 'run'; steps(st);
+        var d = await postRetry({ action: 'doc', folderId: r.folderId, photoFolderId: photoFolderId, noPhotos: !has, tab: r.tab, location: data.venue, eventName: data.eventName, dateLong: longDate(ev.date) }, 1);
+        st[cur].t = 'Photo Documentation (Google Doc) created'; st[cur].s = 'ok'; L.docUrl = d.docUrl; renderLinks(); n++;
+        cur = n; st[cur].s = 'run'; steps(st);
+        var myCur = cur;
+        await sendPromoters(r.folderId, function (t) { st[myCur].t = t; steps(st); });
+        st[cur].t = 'Promoters Photo (Google Doc) created'; st[cur].s = 'ok'; n++;
+        cur = n; st[cur].s = 'run'; steps(st);          // Event Details list (non-blocking if it fails)
         try {
           await postRetry({ action: 'master', eventName: data.eventName, eventDateText: data.eventDateText, venue: data.venue,
                             preparedBy: data.preparedBy, picMarcomms: data.picMarcomms,
@@ -745,10 +763,10 @@ var PER_CONFIG = {
                           sheetUrl: L.sheetUrl || '', folderUrl: L.folderUrl || '', docUrl: L.docUrl || '' }, 2);
         sentOnce = true; PER_STATUS[key] = { sheetUrl: L.sheetUrl, folderUrl: L.folderUrl, docUrl: L.docUrl };
         statusLoaded = true; perApply(); updateStatus();
-        say($('per-prog').innerHTML + '<div class="okk" style="margin-top:8px">\u2705 SENT. Sending again replaces this report\'s Sheet content, photos and Doc.</div>');
+        say($('per-prog').innerHTML + '<div class="okk" style="margin-top:8px">\u2705 SENT. Sending again replaces this report\'s Sheet content, photos and both Docs.</div>');
       } catch (e) {
         if (st[cur]) st[cur].s = 'err'; steps(st);
-        say($('per-prog').innerHTML + '<div class="bad">Something went wrong: ' + esc(e.message) + '. Check your internet and tap Send again (it safely replaces what was sent).</div>');
+        say($('per-prog').innerHTML + '<div class="bad">Something went wrong: ' + esc(e.message) + '. Check your internet and tap Send again (it safely replaces what was sent). If it says unknown action, update the Apps Script and redeploy a new version.</div>');
       }
       setBusy(false);
     }
