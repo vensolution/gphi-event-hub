@@ -200,19 +200,31 @@ function firstFolder(parent, name) {
   return it.hasNext() ? it.next() : null;
 }
 
+/* the photo folder: sits INSIDE the event folder, named like the report files (without _POST_EVENT_REPORT) */
+function photoFolder_(parent, d) {
+  var name = String(d.tab || '').replace(/_POST_EVENT_REPORT$/, '') || 'PHOTOS';
+  return firstFolder(parent, name) || parent.createFolder(name);
+}
+
 function savePhoto(d) {
-  var folder = DriveApp.getFolderById(d.folderId);
+  var parent = DriveApp.getFolderById(d.folderId);          // the event folder (holds the Sheet and the Docs)
+  var folder = photoFolder_(parent, d);                      // only photos go in here
   if (d.replace) {                                          // first photo of a re-send: clear the old ones
     var files = folder.getFiles();
     while (files.hasNext()) {
       var f = files.next();
       if (String(f.getMimeType()).indexOf('image/') === 0) f.setTrashed(true);
     }
+    var loose = parent.getFiles();                          // photos an older version left loose beside the Doc and Sheet
+    while (loose.hasNext()) {
+      var g = loose.next();
+      if (/^\d\d\.jpg$/i.test(g.getName())) g.setTrashed(true);
+    }
   }
   var name = ('0' + d.index).slice(-2) + '.jpg';
   var blob = Utilities.newBlob(Utilities.base64Decode(d.data), d.mime || 'image/jpeg', name);
   folder.createFile(blob);
-  return json({ ok: true, index: d.index });
+  return json({ ok: true, index: d.index, photoFolderId: folder.getId(), photoFolderUrl: folder.getUrl() });
 }
 
 /* ------------------------ 3) Photo documentation --------------------- */
@@ -275,17 +287,21 @@ function imagesIn_(folder) {
 }
 
 function makeDoc(d) {
-  var folder = DriveApp.getFolderById(d.folderId);
+  var folder = DriveApp.getFolderById(d.folderId);          // event folder: the Doc is saved here, outside the photo folder
   var name = String(d.tab).replace(/_POST_EVENT_REPORT$/, '') + '_PHOTO_DOCUMENTATION';
 
   var old = folder.getFilesByName(name);
   while (old.hasNext()) old.next().setTrashed(true);
 
-  var images = imagesIn_(folder);
+  var images = [];
+  if (d.photoFolderId) images = imagesIn_(DriveApp.getFolderById(d.photoFolderId));
+  else if (!d.noPhotos) images = imagesIn_(folder);           // older site version
   var doc = DocumentApp.create(name);
   var body = docHeader_(doc, d);
   body.appendParagraph('').setFontSize(6).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
-  photoGrid_(body, images, 590);
+  if (images.length) photoGrid_(body, images, 590);
+  else body.appendParagraph('PHOTOS: NA').setAlignment(DocumentApp.HorizontalAlignment.CENTER).setBold(true)
+    .setFontFamily('Arial').setFontSize(10);
 
   // keep the unavoidable last empty paragraph from pushing onto a 2nd page
   var ps = body.getParagraphs();
@@ -303,7 +319,7 @@ function promoterFolder_(d) {
   var parent = DriveApp.getRootFolder();
   var m = String(d.parentFolderUrl || '').match(/[-\w]{25,}/);
   if (m) { try { parent = DriveApp.getFolderById(m[0]); } catch (e) {} }
-  var name = 'PROMOTER PHOTOS - ' + d.eventName + (d.promoter ? ' - ' + d.promoter : '');
+  var name = d.temp ? '_TEMP promoter photos (deleted automatically)' : 'PROMOTER PHOTOS - ' + d.eventName + (d.promoter ? ' - ' + d.promoter : '');
   var it = parent.getFoldersByName(name);
   var f = it.hasNext() ? it.next() : parent.createFolder(name);
   return { ok: true, folderId: f.getId(), folderUrl: f.getUrl() };
@@ -324,31 +340,37 @@ function promoterPhoto_(d) {
 }
 
 function promoterDoc_(d) {
-  var folder = DriveApp.getFolderById(d.folderId);
-  var name = (String(d.eventName).toUpperCase() + '_PROMOTER_PHOTO_DOCUMENTATION').replace(/\s+/g, ' ');
-  var old = folder.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
+  var folder = DriveApp.getFolderById(d.folderId);          // temporary photo folder (or the event folder when nobody has photos)
+  var dest = d.parentFolderId ? DriveApp.getFolderById(d.parentFolderId) : folder;   // the Doc is saved in the event folder
+  var name = 'Promoters Photo';
+  var old = dest.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
+  var legacyName = (String(d.eventName).toUpperCase() + '_PROMOTER_PHOTO_DOCUMENTATION').replace(/\s+/g, ' ');
+  var old2 = dest.getFilesByName(legacyName); while (old2.hasNext()) old2.next().setTrashed(true);
 
   var legacy = !d.promoters || !d.promoters.length;          // old site version sends one promoter at a time
   var plist = legacy ? [{ name: d.promoterName, user: d.promoterUser, type: d.promoterType }] : d.promoters;
-  var images = imagesIn_(folder);
+  var images = d.noPhotos ? [] : imagesIn_(folder);
 
   var doc = DocumentApp.create(name);
   var body = docHeader_(doc, d);
   plist.forEach(function (p, i) {
     if (i > 0) body.appendPageBreak();
     var u = String(p.user || '').replace(/^@/, '');
-    var line = 'PROMOTER ' + (i + 1) + ': ' + String(p.name || '').toUpperCase() + (u ? ' (@' + u + ')' : '') + (p.type ? ' - ' + String(p.type).toUpperCase() : '');
+    var line = 'PROMOTER ' + (i + 1) + ': ' + (String(p.name || '').toUpperCase() || 'NA') + (u ? ' (@' + u + ')' : '') + (p.type ? ' - ' + String(p.type).toUpperCase() : '');
     body.appendParagraph(line).setAlignment(DocumentApp.HorizontalAlignment.CENTER).setBold(true).setLineSpacing(1)
         .setFontFamily('Arial').setFontSize(10).setSpacingBefore(i === 0 ? 8 : 0).setSpacingAfter(6);
     var tag = 'p' + ('0' + (i + 1)).slice(-2) + '_';
     var mine = legacy ? images : images.filter(function (x) { return x.getName().indexOf(tag) === 0; });
-    photoGrid_(body, mine, i === 0 ? 530 : 620);
+    if (mine.length) photoGrid_(body, mine, i === 0 ? 530 : 620);
+    else body.appendParagraph('PHOTO: NA').setAlignment(DocumentApp.HorizontalAlignment.CENTER).setBold(true)
+        .setFontFamily('Arial').setFontSize(10);
   });
   var ps = body.getParagraphs();
   ps[ps.length - 1].setFontSize(1).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
   doc.saveAndClose();
   var file = DriveApp.getFileById(doc.getId());
-  file.moveTo(folder);
+  file.moveTo(dest);
+  if (d.cleanup && d.parentFolderId && d.folderId !== d.parentFolderId) folder.setTrashed(true);   // the temporary promoter photos are not kept
   return { ok: true, docUrl: file.getUrl(), promoters: plist.length, photos: images.length };
 }
 
