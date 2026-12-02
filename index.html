@@ -272,13 +272,13 @@ details.rqd .rqb{padding:0 12px 12px;border-top:1px solid var(--bd)}
       <div id="chg-rows"></div>
       <div class="row"><button type="button" id="add-chg">+ Add row</button></div></div>
     <div class="card" id="lv-card"><b>Leave Application</b>
-      <div class="mu" style="font-size:12px;margin:4px 0 8px">Fill this in, press Save, then open the Leave Application tab to print (two copies per page) or submit it for approval.</div>
-      <div class="grid"><div><label>Date hired</label><input type="date" id="lv-hired"></div><div><label>Type of leave</label><select id="lv-type"></select></div><div id="lv-oth-w" hidden><label>Specify (Others)</label><input id="lv-other" placeholder="e.g. Study leave"></div></div>
-      <div class="mu" style="font-size:12px;margin:12px 0 4px">Dates of leave (up to 5 rows per page; more rows print on extra pages)</div>
+      <div class="mu" style="font-size:12px;margin:4px 0 8px">Same as the paper Leave Application Form. Fill this in, press Save, then open the Leave Application tab to print (two copies per page) or submit it for approval. Employee name, department, position and ID come from your Profile.</div>
+      <div class="grid"><div><label>Date hired</label><input type="date" id="lv-hired"></div></div>
+      <div class="mu" style="font-size:12px;margin:12px 0 4px">Leave rows: type of leave and dates (3 rows per form; more rows print on extra pages)</div>
       <div id="lv-rows"></div>
-      <div class="row"><button type="button" id="add-lv">+ Add dates</button><span class="mu" id="lv-tot" style="align-self:center"></span></div>
+      <div class="row"><button type="button" id="add-lv">+ Add leave row</button><span class="mu" id="lv-tot" style="align-self:center"></span></div>
       <div style="margin-top:10px"><label>Reason</label><textarea class="ac" rows="2" id="lv-reason"></textarea></div>
-      <div style="margin-top:10px"><label>Notes (optional)</label><textarea class="ac" rows="2" id="lv-notes"></textarea></div></div>
+      <div style="margin-top:10px"><label>Notes / Remarks (optional)</label><textarea class="ac" rows="2" id="lv-notes"></textarea></div></div>
     <div class="card"><b>Submit for approval</b><div class="mu" style="margin:4px 0 8px;font-size:12px">Save first, then submit a form. It goes to your Direct manager, then Admin, then HR.</div><div class="row" style="margin-top:0"><button data-sub="ob">Official Business</button><button data-sub="ot">Overtime</button><button data-sub="rd">Rest Day Duty</button><button data-sub="chg">Change Schedule/OFF</button><button data-sub="lv">Leave Application</button></div><div id="submsg" class="mu" style="margin-top:8px"></div></div>
     <div class="card"><div class="row" style="margin-top:0"><button class="pri" id="save">Save</button><span id="msg"></span></div>
     </div>
@@ -590,96 +590,132 @@ function chgPage(){
 }
 
 /* ===================== Leave Application ===================== */
-const LV_TYPES=[['vacation','Vacation'],['sick','Sick'],['emergency','Emergency'],['maternity','Maternity'],['paternity','Paternity'],['solo','Solo Parent'],['bereavement','Bereavement'],['birthday','Birthday'],['lwop','Without Pay'],['others','Others']];
-const lvTypeName=v=>{const t=LV_TYPES.find(x=>x[0]===(v&&v.type));return t?(t[0]==='others'&&v.other?'Others: '+v.other:t[1]):'Leave'};
-function lvData(){const c=state.chg;if(!c.lv||typeof c.lv!=='object')c.lv={};const v=c.lv;if(!Array.isArray(v.rows)||!v.rows.length)v.rows=[{}];if(v.hired==null)v.hired='';if(v.type==null)v.type='';if(v.other==null)v.other='';if(v.reason==null)v.reason='';if(v.notes==null)v.notes='';return v}
+/* Same layout as the paper "Leave Application Form" (GlobalPlayHub): 7 leave types, Sick Leave Paid/Unpaid, 3 date rows per form */
+const LV_TYPES=[['sick','Sick Leave'],['condolence','Condolence Leave'],['casual','Casual Leave'],['sil','SIL'],['emergency','Emergency Leave'],['maternity','Maternity Leave'],['others','Others']];
+const LV_FORM=['sick','condolence','casual','sil','emergency','maternity','others']; /* numbered 1 to 7 on the form */
+const LV_ROWS=3;
+const lvIsSick=k=>/^sick/.test(k||'');
+const lvKey=k=>{k=k||'';if(LV_FORM.includes(k))return k;if(lvIsSick(k))return 'sick';return k?'others':''};
+function lvRowType(r,v){const k=(r&&r.t)||(v&&v.type)||'';if(!k)return '';
+  if(k==='others')return (r&&r.o)||(v&&v.other)||'Others';
+  const t=LV_TYPES.find(x=>x[0]===k);let n=t?t[1]:k;
+  if(lvIsSick(k)&&r&&r.pd)n+=' ('+(r.pd==='paid'?'Paid':'Unpaid')+')';return n}
+const lvTypeName=v=>{const ls=[...new Set(((v&&v.rows)||[]).map(r=>lvRowType(r,v)).filter(Boolean))];return ls.join(', ')||'Leave'};
+function lvData(){const c=state.chg;if(!c.lv||typeof c.lv!=='object')c.lv={};const v=c.lv;if(!Array.isArray(v.rows)||!v.rows.length)v.rows=[{}];if(v.hired==null)v.hired='';if(v.type==null)v.type='';if(v.other==null)v.other='';if(v.reason==null)v.reason='';if(v.notes==null)v.notes='';
+  if(v.type){v.rows.forEach(r=>{if(!r.t){r.t=v.type;if(v.type==='others'&&!r.o)r.o=v.other}});v.type='';v.other=''} /* older saves had one type for the whole form */
+  return v}
 function lvCalc(r){if(!r.from)return;const to=r.to||r.from;const a=new Date(r.from+'T00:00:00'),b=new Date(to+'T00:00:00');const n=Math.round((b-a)/864e5)+1;if(n>0)r.days=String(n)}
 function lvTotal(){return lvData().rows.reduce((a,r)=>a+(Number(r.days)||0),0)}
 function renderLv(){
-  const v=lvData(),sel=$('lv-type');if(!sel)return;
-  sel.innerHTML='<option value="">Choose…</option>'+LV_TYPES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('');
-  sel.value=v.type;$('lv-hired').value=v.hired;$('lv-other').value=v.other;$('lv-reason').value=v.reason;$('lv-notes').value=v.notes;
-  $('lv-oth-w').hidden=v.type!=='others';
-  sel.onchange=()=>{v.type=sel.value;$('lv-oth-w').hidden=v.type!=='others';dirty=true};
+  const v=lvData();if(!$('lv-rows'))return;
+  $('lv-hired').value=v.hired;$('lv-reason').value=v.reason;$('lv-notes').value=v.notes;
   $('lv-hired').oninput=$('lv-hired').onchange=()=>{v.hired=$('lv-hired').value;dirty=true};
-  $('lv-other').oninput=()=>{v.other=$('lv-other').value;dirty=true};
   $('lv-reason').oninput=()=>{v.reason=$('lv-reason').value;dirty=true};
   $('lv-notes').oninput=()=>{v.notes=$('lv-notes').value;dirty=true};
+  const opts='<option value="">Choose…</option>'+LV_TYPES.map(t=>'<option value="'+escA(t[0])+'">'+esc(t[1])+'</option>').join('');
   const box=$('lv-rows');box.innerHTML='';
   v.rows.forEach((r,i)=>{
-    const d=document.createElement('div');d.className='row';d.style.alignItems='flex-end';
-    d.innerHTML='<div><label>Date from</label><input type="date" data-k="from"></div><div><label>Date to</label><input type="date" data-k="to"></div><div style="max-width:110px"><label>No. of days</label><input type="number" min="0.5" step="0.5" data-k="days" inputmode="decimal"></div><button type="button" class="x" title="Remove">✕</button>';
+    const d=document.createElement('div');d.className='row';d.style.cssText='align-items:flex-end;border-bottom:1px solid var(--bd);padding-bottom:10px';
+    d.innerHTML='<div><label>Type of leave</label><select data-k="t">'+opts+'</select></div>'+
+      '<div data-w="pd" hidden><label>Sick leave is</label><select data-k="pd"><option value="">Choose…</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select></div>'+
+      '<div data-w="o" hidden><label>Specify (Others)</label><input data-k="o" placeholder="e.g. Study leave"></div>'+
+      '<div><label>From (MM/DD/YY)</label><input type="date" data-k="from"></div><div><label>To (MM/DD/YY)</label><input type="date" data-k="to"></div>'+
+      '<div style="max-width:110px"><label>Total days</label><input type="number" min="0.5" step="0.5" data-k="days" inputmode="decimal"></div><button type="button" class="x" title="Remove">✕</button>';
+    const vis=()=>{const k=r.t||'';d.querySelector('[data-w="pd"]').hidden=!lvIsSick(k);d.querySelector('[data-w="o"]').hidden=k!=='others'};
     d.querySelectorAll('[data-k]').forEach(el=>{el.value=r[el.dataset.k]||'';
       el.oninput=el.onchange=()=>{r[el.dataset.k]=el.value;dirty=true;
+        if(el.dataset.k==='t'){if(!lvIsSick(r.t))r.pd='';vis()}
         if(el.dataset.k==='from'&&el.value&&!r.to){r.to=el.value;d.querySelector('[data-k="to"]').value=r.to}
         if(el.dataset.k==='from'||el.dataset.k==='to'){lvCalc(r);d.querySelector('[data-k="days"]').value=r.days||''}
         lvTotalShow()}});
+    vis();
     d.querySelector('.x').onclick=()=>{if(v.rows.length>1)v.rows.splice(i,1);else v.rows[0]={};dirty=true;renderLv()};
     box.appendChild(d)});
   lvTotalShow();autosizeAll()}
 function lvTotalShow(){const t=lvTotal(),e=$('lv-tot');if(e)e.textContent=t?'Total: '+t+' day(s)':''}
 {const b=$('add-lv');if(b)b.onclick=()=>{lvData().rows.push({});dirty=true;renderLv()}}
 
-/* print: two copies per page (HR copy on top, Employee copy below) */
-function lvCopy(y0,P,v,rows,label,lastPage,pageNo,pages){
-  const X0=30,X1=566,F='a';let o='';
+/* print: two copies per page (HR copy on top, Employee copy below), same layout as the paper form */
+function lvCopy(y0,P,v,rows,label,pageNo,pages){
+  const X0=30,X1=566,BT=14,BB=384,F='a';let o='';
   const L=(x1,y1,x2,y2,w)=>'<path d="M'+num(x1)+' '+num(y0+y1)+'L'+num(x2)+' '+num(y0+y2)+'" stroke="#000" stroke-width="'+(w||0.72)+'" fill="none"/>';
   const T=(t,x,y,sz,w,op)=>stext(t,x,y0+y,sz,F,w||400,op||{});
   const FT=(t,x,y,sz,w,mx,op)=>fitText(t,x,y0+y,sz,F,w||400,mx,op||{});
-  o+=T('GLOBALPLAYHUB',(X0+X1)/2,26,8,700,{a:'m'});
-  o+=T('LEAVE APPLICATION FORM',(X0+X1)/2,43,14,700,{a:'m'});
-  o+=T(label+(pages>1?'  ·  Page '+pageNo+'/'+pages:''),X1,43,8,700,{a:'e',c:'#f00'});
-  // identity grid
-  const idr=[[ 'NAME:',P.name,'DEPARTMENT:',P.dept],['POSITION:',P.pos,'DATE HIRED:',fmtDate(v.hired)],['EMPLOYEE NO:',P.emp,'DATE FILED:',fmtDate(P.filed)]];
-  idr.forEach((r,i)=>{const y=66+i*15;
-    o+=T(r[0],X0,y,7.7,700);const w0=tw(r[0],7.7,F,700)+4;o+=FT(r[1]||'',X0+w0,y,8.5,400,262-X0-w0-4);o+=L(X0+w0-2,y+2,262,y+2,0.5);
-    o+=T(r[2],290,y,7.7,700);const w1=tw(r[2],7.7,F,700)+4;o+=FT(r[3]||'',290+w1,y,8.5,400,X1-290-w1,{});o+=L(290+w1-2,y+2,X1,y+2,0.5)});
-  // leave types
-  o+=T('TYPE OF LEAVE:',X0,122,7.7,700);
-  LV_TYPES.forEach((t,i)=>{const col=i%5,row=Math.floor(i/5),x=X0+col*107,y=134+row*14;
-    o+='<rect x="'+x+'" y="'+num(y0+y-7)+'" width="8" height="8" fill="none" stroke="#000" stroke-width="0.72"/>';
-    if(v.type===t[0])o+=T('X',x+4,y,8.5,700,{a:'m'});
-    const lbl=t[0]==='others'?'Others:':t[1];o+=T(lbl,x+12,y,7.5,400);
-    if(t[0]==='others'&&v.type==='others'&&v.other)o+=FT(v.other,x+12+tw('Others:',7.5,F,400)+3,y,7.5,400,X1-(x+12+tw('Others:',7.5,F,400)+3),{})});
-  // dates table (left) and notes (right)
-  const TX=[X0,150,270,340],TY=156,RH=15,NR=5;
-  o+=L(TX[0],TY,TX[3],TY)+L(TX[0],TY+RH,TX[3],TY+RH,1);
-  for(let i=1;i<=NR+1;i++)o+=L(TX[0],TY+RH*(i+1),TX[3],TY+RH*(i+1));
-  TX.forEach((x,i)=>{o+=L(x,TY,x,TY+RH*(i===1?NR+1:NR+2))});
-  [['DATE FROM',0],['DATE TO',1],['NO. OF DAYS',2]].forEach(h=>{o+=T(h[0],(TX[h[1]]+TX[h[1]+1])/2,TY+10.5,7.5,700,{a:'m'})});
-  rows.forEach((r,i)=>{const y=TY+RH*(i+1)+10.5;
-    o+=FT(fmtDate(r.from),(TX[0]+TX[1])/2,y,8.2,400,TX[1]-TX[0]-6,{a:'m'});
-    o+=FT(fmtDate(r.to||r.from),(TX[1]+TX[2])/2,y,8.2,400,TX[2]-TX[1]-6,{a:'m'});
-    o+=FT(String(r.days||''),(TX[2]+TX[3])/2,y,8.2,400,TX[3]-TX[2]-6,{a:'m'})});
-  o+=T('TOTAL DAYS',(TX[0]+TX[2])/2,TY+RH*(NR+1)+10.5,7.5,700,{a:'m'});
-  if(lastPage){const tot=lvTotal();o+=FT(tot?String(tot):'',(TX[2]+TX[3])/2,TY+RH*(NR+1)+10.5,8.5,700,TX[3]-TX[2]-6,{a:'m'})}
-  // notes box
-  const NX=355,NW=X1-NX;o+='<rect x="'+NX+'" y="'+num(y0+TY)+'" width="'+NW+'" height="'+RH*(NR+2)+'" fill="none" stroke="#000" stroke-width="0.72"/>';
-  o+=T('NOTES:',NX+4,TY+10,7.5,700);
-  if(v.notes){let sz=8,ln=wrapFit(v.notes,NW-10,sz,F,400);const room=Math.floor((RH*(NR+2)-18)/(sz*1.15));while(ln.length>room&&sz>3.5){sz-=0.2;ln=wrapFit(v.notes,NW-10,sz,F,400)}
-    ln.forEach((t,i)=>{o+=T(t,NX+5,TY+22+i*sz*1.15,sz,400)})}
-  // reason: 3 ruled lines
-  const RY=282;o+=T('REASON:',X0,RY,7.7,700);const rx=X0+tw('REASON:',7.7,F,700)+5,ys=[RY,RY+15,RY+30];
-  ys.forEach(y=>{o+=L(rx-2,y+2,X1,y+2,0.5)});
-  if(v.reason){let sz=8.5,ln=wrapFit(v.reason,X1-rx-4,sz,F,400);while(ln.length>3&&sz>3){sz-=0.2;ln=wrapFit(v.reason,X1-rx-4,sz,F,400)}ln.slice(0,3).forEach((t,i)=>{o+=T(t,rx,ys[i],sz,400)})}
-  // approvals
-  const AY=378,W=122,G=16,A=[['EMPLOYEE SIGNATURE OVER PRINTED NAME',P.name],['IMMEDIATE SUPERIOR',''],['DEPARTMENT HEAD / ADMIN',''],['HR DEPARTMENT','']];
-  o+=T('APPROVALS',X0,AY-26,7.7,700);
-  A.forEach((a,i)=>{const x=X0+i*(W+G);if(i===0)o+=sigImg(x+W/2-48,y0+AY-32,96,28);o+=L(x,AY,x+W,AY,0.72);if(a[1])o+=FT(a[1],x+W/2,AY-3,7.5,400,W-4,{a:'m'});
-    const ls=wrapFit(a[0],W,6.3,F,700);ls.forEach((t,j)=>{o+=T(t,x+W/2,AY+9+j*7.5,6.3,700,{a:'m'})});
-    o+=T('Date: ____________',x,AY+27,6.3,400)});
+  const box=(x,y,s)=>'<rect x="'+num(x)+'" y="'+num(y0+y-s+1)+'" width="'+s+'" height="'+s+'" fill="none" stroke="#000" stroke-width="0.72"/>';
+  const cross=(x,y,s)=>L(x+1.2,y-s+2.2,x+s-1.2,y-0.2,1)+L(x+s-1.2,y-s+2.2,x+1.2,y-0.2,1);
+  /* outer frame */
+  o+='<rect x="'+X0+'" y="'+num(y0+BT)+'" width="'+(X1-X0)+'" height="'+(BB-BT)+'" fill="none" stroke="#000" stroke-width="1.1"/>';
+  /* logo (the default logo already contains the GLOBALPLAYHUB wording; crop its empty margins) */
+  if(/^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAC/.test(LOGO_SQ))o+='<svg x="'+num((X0+X1)/2-41)+'" y="'+num(y0+BT+2)+'" width="82" height="46.5" viewBox="43 135 426 242"><image width="512" height="512" href="'+LOGO_SQ+'"/></svg>';
+  else o+='<image x="'+num((X0+X1)/2-60)+'" y="'+num(y0+BT+3)+'" width="120" height="50" href="'+LOGO_SQ+'" preserveAspectRatio="xMidYMid meet"/>';
+  o+=T(label+(pages>1?'  ·  Page '+pageNo+'/'+pages:''),X1-5,BT+14,7.5,700,{a:'e',c:'#f00'});
+  /* black title bar */
+  o+='<rect x="'+X0+'" y="'+num(y0+68)+'" width="'+(X1-X0)+'" height="13" fill="#000"/>';
+  o+=T('Leave Application Form',(X0+X1)/2,77.6,8,700,{a:'m',c:'#fff'});
+  /* identity block */
+  const DX=370;
+  o+=L(X0,81,X1,81)+L(DX,81,DX,127)+L(DX,96,X1,96)+L(X0,111,X1,111)+L(X0,126,X1,126)+L(128,111,128,126);
+  const lab=(t,x,y)=>{o+=T(t,x,y,7.7,400);return x+tw(t,7.7,F,400)+4};
+  {const x=lab('Employee Name:',X0+3,92);o+=FT(P.name||'',x,92,8.5,700,DX-x-4)}
+  {const x=lab('Department:',DX+3,92);o+=FT(P.dept||'',x,92,8.5,400,X1-x-4)}
+  {const x=lab('Position:',DX+3,107);o+=FT(P.pos||'',x,107,8.5,400,X1-x-4)}
+  lab('Date Hired:',X0+3,122);o+=FT(fmtDate(v.hired),132,122,8.5,400,DX-136);
+  {const x=lab('ID Number:',DX+3,122);o+=FT(P.emp||'',x,122,8.5,400,X1-x-4)}
+  /* type of leave (the types used in the rows below are circled / ticked) */
+  const used=new Set(rows.map(r=>lvKey(r.t||v.type)).filter(Boolean));
+  const sickRows=rows.filter(r=>lvKey(r.t||v.type)==='sick');
+  const hasPaid=sickRows.some(r=>r.pd==='paid'),hasUnp=sickRows.some(r=>r.pd==='unpaid');
+  const ring=(x,y,w)=>'<rect x="'+num(x-3)+'" y="'+num(y0+y-8)+'" width="'+num(w+6)+'" height="11" rx="5.5" fill="none" stroke="#000" stroke-width="0.9"/>';
+  o+=T('Type of Leave',X0+3,139,7.7,400);
+  const OP=[['sick',118,139],['condolence',118,153],['casual',118,167],['sil',268,139],['emergency',268,153],['maternity',268,167],['others',410,139]];
+  OP.forEach(p=>{const k=p[0],x=p[1],y=p[2],n=LV_FORM.indexOf(k)+1;
+    if(k==='sick'){const t1=n+'. Sick Leave Paid',t2='Unpaid',w1=tw(t1,7.7,F,400),bx=x+w1+4,w2=tw(t2,7.7,F,400),ux=bx+8+5;
+      if(used.has('sick'))o+=ring(x,y,ux+w2+8+4-x);
+      o+=T(t1,x,y,7.7,400)+box(bx,y,8)+(hasPaid?cross(bx,y,8):'')+T(t2,ux,y,7.7,400)+box(ux+w2+4,y,8)+(hasUnp?cross(ux+w2+4,y,8):'');return}
+    const t=n+'. '+(k==='others'?'Others':LV_TYPES.find(q=>q[0]===k)?LV_TYPES.find(q=>q[0]===k)[1]:k),w=tw(t,7.7,F,400);
+    if(used.has(k))o+=ring(x,y,w);o+=T(t,x,y,7.7,400)});
+  o+=L(X0,171,X1,171);
+  /* dates table */
+  const TX=[X0,112,188,262,346,456,X1],TY=171,HH=26,RH=22,TB=TY+HH+RH*LV_ROWS;
+  o+=L(X0,TY+HH,X1,TY+HH)+L(TX[1],TY+13,TX[3],TY+13);
+  for(let i=1;i<=LV_ROWS;i++)o+=L(X0,TY+HH+RH*i,X1,TY+HH+RH*i);
+  [1,3,4,5].forEach(i=>{o+=L(TX[i],TY,TX[i],TB)});o+=L(TX[2],TY+13,TX[2],TB);
+  const hc=(t,a,b,y)=>T(t,(TX[a]+TX[b])/2,y,7.2,400,{a:'m'});
+  o+=hc('Type of Leave',0,1,TY+16);o+=hc('Date',1,3,TY+10);o+=hc('From (MM/DD/YY)',1,2,TY+23);o+=hc('To (MM/DD/YY)',2,3,TY+23);o+=hc('Total Days of Leave',3,4,TY+16);
+  o+=T('Approved by Department',TX[4]+3,TY+12,7.2,400)+T('Supervisor/Manager',TX[4]+3,TY+21,7.2,400);
+  o+=T('Approved by',TX[5]+3,TY+12,7.2,400)+T('HR Department',TX[5]+3,TY+21,7.2,400);
+  rows.forEach((r,i)=>{const y=TY+HH+RH*i+14,tn=lvRowType(r,v);
+    if(tn){const ln=wrapFit(tn,TX[1]-TX[0]-6,7.4,F,400);if(ln.length>2||tn.length>22){const s=Math.max(4.2,7.4*(TX[1]-TX[0]-6)/Math.max(tw(ln[0]||tn,7.4,F,400),1));const l2=wrapFit(tn,TX[1]-TX[0]-6,Math.min(7.4,s),F,400).slice(0,2);l2.forEach((t,j)=>{o+=T(t,(TX[0]+TX[1])/2,TY+HH+RH*i+(l2.length>1?9.5+j*8:14),Math.min(7.4,s),400,{a:'m'})})}
+      else ln.forEach((t,j)=>{o+=T(t,(TX[0]+TX[1])/2,TY+HH+RH*i+(ln.length>1?9.5+j*8:14),7.4,400,{a:'m'})})}
+    o+=FT(fmtDate(r.from),(TX[1]+TX[2])/2,y,8,400,TX[2]-TX[1]-6,{a:'m'});
+    o+=FT(fmtDate(r.to||r.from),(TX[2]+TX[3])/2,y,8,400,TX[3]-TX[2]-6,{a:'m'});
+    o+=FT(String(r.days||''),(TX[3]+TX[4])/2,y,8,400,TX[4]-TX[3]-6,{a:'m'})});
+  /* note strip, notes / remarks, reason */
+  const NY=TB+12;
+  o+=L(X0,NY,X1,NY)+L(X0,TB+1.6,X1,TB+1.6);
+  o+=T('Note: Please submit the original copy to Human Resource Department.',(X0+X1)/2,TB+9.6,7,400,{a:'m'});
+  const NB=NY+50,RB=BB;
+  o+=L(X0,NB,X1,NB);
+  o+=T('Notes/ Remarks:',X0+3,NY+10,7.7,400);
+  if(v.notes){let sz=8,ln=wrapFit(v.notes,X1-X0-10,sz,F,400);const room=Math.floor((NB-NY-18)/(sz*1.15));while(ln.length>room&&sz>3.5){sz-=0.2;ln=wrapFit(v.notes,X1-X0-10,sz,F,400)}
+    ln.forEach((t,i)=>{o+=T(t,X0+5,NY+21+i*sz*1.15,sz,400)})}
+  o+=T('Reason:',X0+3,NB+10,7.7,400);
+  const sig=sigImg(X1-118,y0+RB-31,108,28);const rw=X1-X0-10-(sig?116:0);
+  if(v.reason){let sz=8.5,ln=wrapFit(v.reason,rw,sz,F,400),room=Math.floor((RB-NB-18)/(sz*1.15));while(ln.length>room&&sz>3){sz-=0.2;ln=wrapFit(v.reason,rw,sz,F,400);room=Math.floor((RB-NB-18)/(sz*1.15))}
+    ln.slice(0,room).forEach((t,i)=>{o+=T(t,X0+5,NB+21+i*sz*1.15,sz,400)})}
+  if(sig)o+=sig;
   return o}
 function lvPages(){
-  const p=state.profile,v=lvData(),all=v.rows.filter(r=>r.from||r.to||r.days),list=all.length?all:[{}];
-  const np=Math.max(1,Math.ceil(list.length/5)),out=[];
+  const p=state.profile,v=lvData(),all=v.rows.filter(r=>r.from||r.to||r.days||r.t),list=all.length?all:[{}];
+  const np=Math.max(1,Math.ceil(list.length/LV_ROWS)),out=[];
   for(let g=0;g<np;g++){
-    const rows=list.slice(g*5,g*5+5),last=g===np-1;let b='';
-    b+=lvCopy(0,p,v,rows,'HR COPY',last,g+1,np);
-    b+=lvCopy(421.44,p,v,rows,'EMPLOYEE COPY',last,g+1,np);
+    const rows=list.slice(g*LV_ROWS,g*LV_ROWS+LV_ROWS);let b='';
+    b+=lvCopy(0,p,v,rows,'HR COPY',g+1,np);
+    b+=lvCopy(421.44,p,v,rows,'EMPLOYEE COPY',g+1,np);
     b+='<path d="M20 421.44H576" stroke="#888" stroke-width="0.6" stroke-dasharray="4 3" fill="none"/>';
     out.push(svgPage(b))}
   return out}
-function renderLvView(){showPages('v-lv','Two copies on one page (HR and employee). Fill the details in Encode / Request, press Save, then print at 100% scale, margins: none.',lvPages)}
+function renderLvView(){showPages('v-lv','Two copies on one page (HR and employee), same layout as the paper Leave Application Form. Fill the details in Encode / Request, press Save, then print at 100% scale, margins: none.',lvPages)}
 
 /* ===================== Messages ===================== */
 let MSG={chats:[],cur:null,msgs:[],un:[],mun:null,people:null,q:'',pick:null};
@@ -1069,7 +1105,7 @@ function summ(r){const p=r.payload||{},L=[];
   if(r.type==='ob')(p.rows||[]).forEach(x=>L.push(fmtDate(x.date)+' · '+(x.loc||'')+' · '+fmtTime(x.in)+' to '+fmtTime(x.out)+' · '+(x.purpose||'')));
   else if(r.type==='ot')(p.rows||[]).forEach(x=>L.push(fmtDate(x.date)+' · '+fmtTime(x.from)+' to '+fmtTime(x.to)+' · '+(x.reason||'')));
   else if(r.type==='rd')(p.rows||[]).forEach(x=>L.push(fmtDate(x.date)+' · '+fmtTime(rdIn(x))+' to '+fmtTime(x.out)+' · '+(x.purpose||'')+(rdIn(x)!==x.in?' (left for Official Business at '+fmtTime(x.in)+')':'')));
-  else if(r.type==='lv'){const v=p.lv||{};L.push('Type: '+lvTypeName(v));(v.rows||[]).forEach(x=>L.push(fmtDate(x.from)+(x.to&&x.to!==x.from?' to '+fmtDate(x.to):'')+' · '+(x.days||'')+' day(s)'));L.push('Reason: '+(v.reason||''));if(v.notes)L.push('Notes: '+v.notes)}
+  else if(r.type==='lv'){const v=p.lv||{};(v.rows||[]).forEach(x=>L.push(lvRowType(x,v)+': '+fmtDate(x.from)+(x.to&&x.to!==x.from?' to '+fmtDate(x.to):'')+' · '+(x.days||'')+' day(s)'));L.push('Reason: '+(v.reason||''));if(v.notes)L.push('Notes: '+v.notes)}
   else{const cc=p.chg||{};(cc.rows||[cc]).forEach(c=>{const tt=(a,b)=>a||b?' '+fmtTime(a)+(b?' to '+fmtTime(b):''):'';L.push('From '+fmtDate(c.fd)+' ('+(c.fday||'')+tt(c.ff,c.ft)+') to '+fmtDate(c.td)+' ('+(c.tday||'')+tt(c.tf,c.tt)+')');L.push('Reason: '+(c.reason||''))})}
   return '<div class="mu" style="font-size:12px;margin-top:6px">'+L.map(esc).join('<br>')+'</div>'}
 const head=r=>'<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.title)+'</b>'+badge(r.status)+'</div><div class="mu" style="font-size:12px">'+TL[r.type]+' · '+esc(r.ownerName)+' ('+esc(r.emp)+') · '+esc(r.dept)+' · '+fdt(r.createdAt)+'</div>';
@@ -1081,7 +1117,7 @@ function buildPayload(type){
   if(type==='ob'){const rows=state.rows.filter(r=>r.date||r.loc).map(r=>cl(r));return{count:rows.length,payload:{profile:pf,rows},title:'Official Business'+(p.per?' · '+p.per:'')}}
   if(type==='ot'){const rows=autoOT().map(r=>cl(r)),m=rows.reduce((s,r)=>s+(mins(r)||0),0);return{count:rows.length,payload:{profile:pf,rows,totalMin:m},title:'Overtime · '+Math.floor(m/60)+'h '+m%60+'m'}}
   if(type==='rd'){const rows=state.rows.filter(r=>r.date&&dayOf(r.date)===p.off).map(r=>cl(r));return{count:rows.length,payload:{profile:pf,rows},title:'Rest Day Duty'+(p.per?' · '+p.per:'')}}
-  if(type==='lv'){const v=cl(lvData()),rs=v.rows.filter(r=>r.from);const td=rs.reduce((a,r)=>a+(Number(r.days)||0),0);return{count:rs.length,payload:{profile:pf,lv:{hired:v.hired,type:v.type,other:v.other,rows:rs,reason:v.reason,notes:v.notes,total:td}},title:'Leave · '+lvTypeName(v)+(rs[0]?' · '+fmtDate(rs[0].from):'')+(td?' · '+td+' day(s)':'')}}
+  if(type==='lv'){const v=cl(lvData()),rs=v.rows.filter(r=>r.from);const td=rs.reduce((a,r)=>a+(Number(r.days)||0),0);return{count:rs.length,payload:{profile:pf,lv:{hired:v.hired,type:'',other:'',rows:rs,reason:v.reason,notes:v.notes,total:td}},title:'Leave · '+lvTypeName(v)+(rs[0]?' · '+fmtDate(rs[0].from):'')+(td?' · '+td+' day(s)':'')}}
   chgRows();const c=cl(state.chg),rs=c.rows.filter(r=>r.fd||r.td||r.reason);return{count:rs.length,payload:{profile:pf,chg:{rows:rs}},title:'Change Schedule/OFF'+(rs[0]&&rs[0].fd?' · '+fmtDate(rs[0].fd)+(rs.length>1?' +'+(rs.length-1)+' more':''):'')}
 }
 async function submitReq(type){
@@ -1089,7 +1125,7 @@ async function submitReq(type){
   if(!ME||!ME.dir||ME.dir.status!=='active')return say('Your account is not active yet.');
   if(dirty)return say('Click Save first, then submit.');
   const b=buildPayload(type);if(!b.count)return say('There is nothing to submit for this form yet.');
-  if(type==='lv'){const v=b.payload.lv;if(!v.type)return say('Leave Application: choose the type of leave.');if(v.type==='others'&&!String(v.other||'').trim())return say('Leave Application: specify the type of leave (Others).');if(!String(v.reason||'').trim())return say('Leave Application: write the reason.')}
+  if(type==='lv'){const v=b.payload.lv;if((v.rows||[]).some(r=>!(r.t||v.type)))return say('Leave Application: choose the type of leave for every row.');if((v.rows||[]).some(r=>(r.t||v.type)==='others'&&!String(r.o||v.other||'').trim()))return say('Leave Application: specify the type of leave (Others).');if(!String(v.reason||'').trim())return say('Leave Application: write the reason.')}
   try{
     const ds=await getDoc(doc(DB,'depts',ME.dir.deptId));
     if(!ds.exists())return say('Your department ('+ME.dir.dept+') has no approvers yet. Ask HR to assign them.');
