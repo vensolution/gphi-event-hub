@@ -110,23 +110,24 @@ service cloud.firestore {
     }
     match /stock_moves/{id} {
       allow read: if isActive();
-      allow create: if isActive() && request.resource.data.by == request.auth.uid
-        && (request.resource.data.type != 'out' || isApprover() || isHR());
-      allow update, delete: if false;
+      allow create: if isActive() && (isHR()
+        || (request.resource.data.by == request.auth.uid && (request.resource.data.type != 'out' || isApprover())));
+      // only HR (Data Manager) can correct or remove stock history
+      allow update, delete: if isHR();
     }
 
     // assets / links: everyone approved can read, add and edit links (edit history is kept in each record); only HR can delete
     match /asset_links/{id} {
       allow read: if isActive();
-      allow create: if isActive() && request.resource.data.by == request.auth.uid;
-      allow update: if isActive() && request.resource.data.by == resource.data.by
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameKey', 'url', 'updatedAt', 'updatedBy', 'updatedByName', 'history']);
+      allow create: if isActive() && (isHR() || request.resource.data.by == request.auth.uid);
+      allow update: if isActive() && (isHR() || (request.resource.data.by == resource.data.by
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameKey', 'url', 'updatedAt', 'updatedBy', 'updatedByName', 'history'])));
       allow delete: if isHR();
     }
 
     // stock out requests: any approved employee requests, the assigned approver (or HR) decides
     match /stock_requests/{id} {
-      allow create: if isActive() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending';
+      allow create: if isActive() && (isHR() || (request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending'));
       allow read: if isActive() && (resource.data.by == request.auth.uid || isApprover() || isHR());
       allow update: if isActive() && (isApprover() || isHR()
         || (resource.data.by == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled'));
@@ -134,10 +135,15 @@ service cloud.firestore {
     }
     // returns after a cancelled event: the requester sends, any approver (or HR) confirms that the items were received
     match /stock_returns/{id} {
-      allow create: if isActive() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending';
+      allow create: if isActive() && (isHR() || (request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending'));
       allow read: if isActive() && (resource.data.by == request.auth.uid || isApprover() || isHR());
       allow update: if isActive() && (isApprover() || isHR());
       allow delete: if isHR();
+    }
+    // lists HR can edit (inventory categories, labels, units, low-stock level, leave types): approved members read, only HR writes
+    match /config/lists {
+      allow read: if isActive();
+      allow write: if isHR();
     }
     match /config/inv {
       allow read: if isActive();
@@ -168,7 +174,7 @@ service cloud.firestore {
 
     // liquidation reports: each person manages their own; HR can see and manage all
     match /liquidations/{id} {
-      allow create: if isActive() && request.resource.data.by == request.auth.uid;
+      allow create: if isActive() && (isHR() || request.resource.data.by == request.auth.uid);
       allow read: if isActive() && (resource.data.by == request.auth.uid || isHR());
       allow update: if isActive() && (resource.data.by == request.auth.uid || isHR()) && request.resource.data.by == resource.data.by;
       allow delete: if isActive() && (resource.data.by == request.auth.uid || isHR());
@@ -176,7 +182,7 @@ service cloud.firestore {
 
     // liquidation done from inside Event Games (one per event, separate from the Liquidation module): every approved employee can see it, the person who made it (or HR) can edit it
     match /event_liquidations/{id} {
-      allow create: if isActive() && request.resource.data.by == request.auth.uid;
+      allow create: if isActive() && (isHR() || request.resource.data.by == request.auth.uid);
       allow read: if isActive();
       allow update: if isActive() && (resource.data.by == request.auth.uid || isHR()) && request.resource.data.by == resource.data.by;
       allow delete: if isActive() && (resource.data.by == request.auth.uid || isHR());
@@ -185,7 +191,7 @@ service cloud.firestore {
     // team schedule: everyone approved can read; the person who encoded it (or HR) can edit or delete
     match /schedules/{id} {
       allow read: if isActive();
-      allow create: if isActive() && request.resource.data.by == request.auth.uid;
+      allow create: if isActive() && (isHR() || request.resource.data.by == request.auth.uid);
       allow update: if isActive() && (resource.data.by == request.auth.uid || isHR())
         && request.resource.data.by == resource.data.by;
       allow delete: if isActive() && (resource.data.by == request.auth.uid || isHR());
@@ -210,6 +216,29 @@ service cloud.firestore {
           && ((chat().type != 'announce' && request.auth.uid in chat().members) || (chat().type == 'announce' && isHR()));
         allow update, delete: if false;
       }
+    }
+
+    // website memos (changes to the website): approved members read, only HR writes
+    match /memos/{id} {
+      allow read: if isActive();
+      allow write: if isHR();
+    }
+    // who has read each memo: each person writes their own mark, HR reads all
+    match /memo_reads/{id} {
+      allow create: if isActive() && request.resource.data.uid == request.auth.uid;
+      allow update: if isActive() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow read: if isHR() || (isActive() && resource.data.uid == request.auth.uid);
+      allow delete: if isHR();
+    }
+    // Admin Console activity log: only HR writes and reads; entries cannot be changed
+    match /activity/{id} {
+      allow create: if isHR();
+      allow read: if isHR();
+      allow update, delete: if false;
+    }
+    // Data Manager trash (deleted records waiting to be restored)
+    match /trash/{id} {
+      allow read, write: if isHR();
     }
   }
 }
