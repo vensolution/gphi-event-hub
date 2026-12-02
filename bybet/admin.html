@@ -79,7 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 <div class="hd"><div><h2>Physical games</h2><div class="m">Staff open a game's link to record players and the merch given.</div></div><button class="gr" id="newG">+ New game</button></div>
 <div class="card" id="gf" hidden><h3 id="gft">New game</h3>
 <div class="step" style="margin-top:0"><i>1</i><b>Name your game</b></div>
-<div class="g2"><div><label>Game name</label><input id="gname" placeholder="e.g. Drop Game Day 1"></div><div><label>Link code (auto if empty)</label><input id="gcode"></div><div><label>Start (optional)</label><input id="gst" type="datetime-local"></div><div><label>End (optional)</label><input id="gen" type="datetime-local"></div></div>
+<div class="g2"><div><label>Event name</label><input id="gname" placeholder="e.g. Drop Game Day 1"></div><div><label>Event location</label><input id="gloc" placeholder="e.g. Brgy. 770, San Andres, Manila"></div><div class="m" style="grid-column:1/-1">Saved as: Event Name - Event Location</div><div><label>Link code (auto if empty)</label><input id="gcode"></div><div><label>Start (optional)</label><input id="gst" type="datetime-local"></div><div><label>End (optional)</label><input id="gen" type="datetime-local"></div></div>
 <div class="step"><i>2</i><b>Add your merch</b></div><div class="m">List every item you will give away and how many you have.</div><div id="ml"></div><div style="margin-top:10px"><button class="g" id="am">+ Add merch</button></div>
 <div class="step"><i>3</i><b>Save and share the link</b></div>
 <div><button id="gsv">Save game</button> <button class="g" id="cG">Cancel</button></div></div>
@@ -194,11 +194,11 @@ fillTsel();
 function mrow(m={}){const d=document.createElement('div');d.className='mr';d.innerHTML='<input class=n placeholder="Merch item (e.g. Cap)" value="'+esc(m.name)+'"><input class=q type=number min=1 placeholder="Qty" value="'+esc(m.qty)+'"><button class=g type=button>✕</button>';d.querySelector('button').onclick=()=>d.remove();$('ml').appendChild(d)}
 const mrd=()=>[...document.querySelectorAll('#ml .mr')].map(r=>({name:r.querySelector('.n').value.trim(),qty:+r.querySelector('.q').value})).filter(m=>m.name&&m.qty>0);
 $('am').onclick=()=>mrow();
-function openG(v){$('gft').textContent=v?'Edit game':'New game';$('gname').value=v?v.name:'';$('gcode').value=v?v.code:'';$('gst').value=v?v.start:'';$('gen').value=v?v.end:'';$('ml').innerHTML='';
+function openG(v){$('gft').textContent=v?'Edit game':'New game';{const i=v?v.name.lastIndexOf(' - '):-1;$('gname').value=v?(i>0?v.name.slice(0,i):v.name):'';$('gloc').value=v&&i>0?v.name.slice(i+3):''}$('gcode').value=v?v.code:'';$('gst').value=v?v.start:'';$('gen').value=v?v.end:'';$('ml').innerHTML='';
  const L=v?D.gmerch.filter(m=>m.game==v.code):[];L.length?L.forEach(mrow):mrow();$('gf').hidden=false;note('nT','');$('gf').scrollIntoView({behavior:'smooth',block:'start'})}
 $('newG').onclick=()=>openG();$('cG').onclick=()=>{$('gf').hidden=true};
-$('gsv').onclick=async()=>{const g={code:$('gcode').value||$('gname').value,name:$('gname').value.trim(),start:$('gst').value,end:$('gen').value,merch:mrd()};
- if(!g.name||!g.merch.length)return note('nT','Please enter the game name and at least one merch item with a quantity.');
+$('gsv').onclick=async()=>{const nm0=$('gname').value.trim(),lc0=($('gloc').value||'').trim();if(!nm0)return note('nT','Please enter the event name.');if(!lc0&&$('gft').textContent=='New game')return note('nT','Please enter the event location.');const full=lc0?nm0+' - '+lc0:nm0;const g={code:$('gcode').value||full,name:full,start:$('gst').value,end:$('gen').value,merch:mrd()};
+ if(!g.name||!g.merch.length)return note('nT','Please add at least one merch item with a quantity.');
  const d=await call({action:'gamesave',game:g});if(d.error)return note('nT',d.error);$('gf').hidden=true;note('nT','✔ Game saved. Tracker link: '+tlink(d.code),1);await load()};
 function games(){
  $('gl').innerHTML=liveFirst(D.games.slice().reverse()).filter(g=>hit($('gq').value,g.name,g.code,g.start,g.end)).map(g=>{const M=D.gmerch.filter(m=>m.game==g.code);
