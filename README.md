@@ -1,60 +1,53 @@
-# Event Hub (GitHub Pages)
+# Event Hub V15 (GitHub Pages)
 
-One static site: HR Forms, Inventory, Assets/Links and Event Games (Spin the Wheel, Game Tracker, Game Admin). Sign-in and saved data use your existing Firebase project, so nothing changes in your data.
+One static website for the team: **HR Forms, Inventory, Assets/Links, Liquidation, Messages and Event Games** (Spin the Wheel, Physical Game Tracker, Post Event Report). Sign-in and saved data use your existing Firebase project. Event Games talk to your Google Apps Script (Sheets, Drive, Docs).
 
-## Put it on GitHub Pages
-1. Create a GitHub repository and upload everything in this folder (keep the `bybet` folder and the `.nojekyll` file).
-2. Repository **Settings > Pages**: Source = **Deploy from a branch**, Branch = **main**, Folder = **/ (root)**. Save.
-3. Your address will be `https://<your-username>.github.io/<repo-name>/`.
-4. In Firebase: **Authentication > Settings > Authorized domains > Add domain**, and add `<your-username>.github.io`.
-5. Firestore rules: if not published yet, paste `firestore.rules` in Firebase and Publish. They are what protect the data.
-6. Check `firebase-config.js` matches your Firebase project.
+V15 = everything from V1 to V14 in one package, plus complete guides. Start with **HOW-TO-APPLY-V15.md**.
 
-## Event Games
-- The EVENT GAMES tile opens the ByBet Admin exactly as it is (passcode sign-in, then Spin the Wheel and Physical Game Tracker). Its passcode is the only gate, so anyone who can sign in to Event Hub and has the passcode can use it.
-- Players use the public links the admin creates: `.../bybet/index.html?e=EVENTCODE` for the wheel and `.../bybet/tracker.html?g=GAMECODE` for staff. No Event Hub sign-in is needed.
-- The Google Apps Script link lives in `bybet/config.js` and `bybet/index.html`.
+## What is in this folder
+| File | What it is |
+|---|---|
+| `index.html` | The main website (HR Forms, Inventory, Assets/Links, Liquidation, Messages, Admin Console, Memos, Data Manager, Profile) |
+| `ui-extras.js` | Dark/Light mode, Philippine Time, clock, Caps Lock warning, shared search box, button effects |
+| `firebase-config.js` | Your Firebase project keys (unchanged since the first version) |
+| `firestore.rules` | The data protection rules. Must be published in Firebase |
+| `liquidation-config.js` | Web app link of the Liquidation sync (leave empty to turn it off) |
+| `liquidation-sync.gs` | Apps Script that writes Liquidation rows to the `LIQUIDATION` and `EVENT LIQUIDATION` sheet tabs |
+| `apps-script-COMPLETE-Post-Event-Report.gs` | The ONE complete Apps Script for Event Games (wheel, tracker, Post Event Report, Event Data, photos, Docs) |
+| `bybet/admin.html` | ByBet Admin (passcode): Games, Spin the Wheel events, Event Data, Post Event Report, Event Details |
+| `bybet/index.html` | Public Spin the Wheel page for players |
+| `bybet/tracker.html` | Public Physical Game Tracker for staff |
+| `bybet/config.js`, `bybet/sw.js`, `bybet/logo.webp` | ByBet settings, offline helper and logo |
+| `.nojekyll` | Required by GitHub Pages. Keep it |
+| `CHANGELOG.md` | Everything that changed, by date |
+| `MEMO-V15.txt` | Ready text to post as a website memo |
+| `docs/` | Older step-by-step guides (Phase 1 to 5) and the Event Games checklist |
 
-## Notes
-- A public GitHub Pages site is visible to anyone with the link. Firebase web keys are meant to be public; the Firestore rules protect your data.
-- To update later, replace the changed files in the repo and commit. Pages redeploys in about a minute.
-- Earlier README notes about Firebase setup, approvals, printing and inventory still apply to the HR Forms and Inventory modules.
+## Modules
+- **HR Forms:** Official Business, Rest Day Duty, Overtime (and Overtime without Official Business), Change Schedule, **Leave Application**. Entries autosave as a draft. Printable forms follow the paper forms and can carry your saved signature.
+- **Inventory:** Stock In, Stock Out requests (quantity is reserved right away), approver decision with Box and Label, returns after cancelled events, dashboard (Merchandise, Event Supplies, Event Collaterals) with low-stock level.
+- **Assets/Links:** shared links with edit history and a "who opened this link" log.
+- **Liquidation:** its own tile (expenses, totals, print, copy for Google Sheet, CSV) plus a separate one-per-event liquidation inside Event Games.
+- **Messages:** one-to-one chats, group chats and HR announcements.
+- **Event Games (ByBet Admin):** live events first, Event Details tile, Event Data tab, Post Event Report with **Send everything**.
+- **Profile:** photo, contact details, signature, Light/Dark mode, requests to change name or work details, "What's new" memos.
+- **Admin Console (HR only):** Users & roles, Departments & approvers, Access/logo/requests, Lists & settings, Memos, Data Manager (Records, Trash, Activity log, Backup).
 
-## What was added (nothing was removed)
-- **Event Games (ByBet Admin):** live events/games are listed first; an **Event Details** tile sits beside **Post Event Report**; a new **Event Data** tab (Spin the Wheel and Physical Games) shows Date, Event, Total FTD's, 21+ and Below 21 from the same Google Sheet data, with search, a below-21 filter, refresh and CSV download.
-- **Assets/Links:** every Open/Copy made inside Event Hub is logged. Each link has **Who opened this link** (people, counts, copies, latest activity). Visible to HR and to the person who encoded the link. Opens made outside Event Hub cannot be recorded.
-- **HR Forms:** your entries autosave as a draft on this device and come back if the page closes. The printable forms (OB, RD OT, Overtime, Change Schedule) only show your **saved** details; a banner appears while you have unsaved changes. New card **Overtime without Official Business** (date, time, required reason). It flows into the Overtime form marked "(No Official Business)".
-- **Liquidation (new tile):** encode expenses (expense-type dropdown, auto totals, paste rows from a sheet), ByBet report preview matching the template, **Print**, **Copy for Google Sheet**, **Download CSV**, and saved liquidations in Firestore.
-- **Google Sheet sync for Liquidation:** deploy `liquidation-sync.gs` in your Apps Script and paste its URL in `liquidation-config.js`.
-- **Firestore rules:** republish `firestore.rules` (new collections `asset_views` and `liquidations`).
+## Who can do what
+- **HR:** one central account. Approves new accounts, sets managers and admins, edits lists, posts memos, uses the Data Manager.
+- **Direct manager / Admin (per department):** approve requests in order: Direct manager, then Admin, then HR.
+- **Inventory approvers:** as many as HR chooses. Only they (and HR) decide stock out.
+- **Employees:** see only the tiles HR allows (Employee Access).
 
-## Event Details and Promoter's Details (update)
-- **Event Details** now lists: Event date, Event name (DATE-NAME-LOCATION, uppercase), Post event link, Event photo link, Event promoter's photo link, Promoter name and username, and Actual no. of participants. **Copy for message** copies all of it as lines ready to paste; each field also has its own Copy button.
-- **Post Event Report** has a new **Promoter's Details** part (name, username, Old/New, optional photo link). It is NOT sent to the Google Sheet. It is saved on the device/browser used (same as report drafts) and shown in Event Details.
-- A **Liquidation** button sits to the right of Post Event Report on every event and game. It opens the Liquidation tile with that event filled in (or the saved liquidation for it).
+## Phone and computer
+The same site works on both. On a phone the menu becomes a slide-in drawer, pop-ups open as sheets from the bottom, and entry tables become one card per row. On a computer nothing changes.
 
-## Update: Event Games, Inventory (latest)
-- **Liquidation** is no longer a sidebar tile. It lives inside Event Games (the Liquidation tab beside ByBet Admin, and the Liquidation button beside Post Event Report).
-- **Spin the Wheel (public page):** when a prize runs out, the wheel refreshes, the prize is removed, and the spin continues automatically. The wheel also refreshes after each spin. The server (Apps Script) still decides the prize, so if it keeps returning an out-of-stock error, check the stock rules in the script.
-- **New event:** has an Event location field. The event is saved as "Event Name - Event Location".
-- **Post Event Report:** Promoter's photos + **Create promoter photo Google Doc** (needs `promoter-doc.gs` added to your Apps Script, then redeploy). The Doc link goes into Event Details. Promoter details stay out of the Google Sheet.
-- **Event Details:** promoter type (Old/New) is on the same line as promoter name and username.
-- **Inventory:** HR picks the stock out approver in HR Admin. Requesters see availability and send a request; the approver sets Box (unlimited) and Label (dropdown with "Add new label") and approves, which deducts the stock. Stock In category is a dropdown with "Add new category". The dashboard is split into Merchandise, Event Supplies and Event Collaterals with the In stock level integrated.
-- **Firestore rules:** republish `firestore.rules` (new `stock_requests`, `config/inv`, and stock out is limited to the approver).
+## Public links (no sign-in for players or staff)
+- Wheel: `https://<you>.github.io/<repo>/bybet/index.html?e=EVENTCODE`
+- Game tracker: `https://<you>.github.io/<repo>/bybet/tracker.html?g=GAMECODE`
+Event Games admin is protected by the passcode (`ADMIN_PASSCODE` in Apps Script properties).
 
-## Update: separate Liquidation, many promoters, employee access
-- **Liquidation** is its own module tile again (with HR Forms, Inventory, Assets/Links, Event Games). Records are in `liquidations` and sync to the `LIQUIDATION` sheet tab.
-- **Liquidation inside Event Games** (button beside Post Event Report) opens as a window over the page and stays on Event Games, like Post Event Report. It is one liquidation per event, kept separately in `event_liquidations`, and syncs to the `EVENT LIQUIDATION` sheet tab. Update `liquidation-sync.gs` in your Apps Script (it now reads `data.sheet`) and create a new version.
-- **Post Event Report - Promoter's Details:** add as many promoters as needed. Each has name, username, Old/New, their own photos and their own Google Doc. Event Details lists every promoter (numbered when more than one) and every promoter photo Doc link.
-- **Employee Access** (HR only, in HR Forms): tick which features each employee can use (HR Forms, Inventory, Assets/Links, Event Games, Liquidation). Employees only see the tiles and tabs they are allowed. New or untouched employees keep full access until HR changes it.
-- **Firestore rules:** republish `firestore.rules` (new `event_liquidations`).
-
-## Phase 1 (latest)
-- **Event Data (Physical Games) fixed:** every game now counts only its own players (one per username) instead of all players of all games.
-- **Philippine Time everywhere:** all dates and times are shown in Asia/Manila (UTC+8), whatever the device clock or time zone is (`ui-extras.js`). A Philippine clock is in the top bar.
-- **Dark / Light mode:** button in the top bar and in Profile (Light, Dark, Auto). It is remembered, and the Event Games window follows it.
-- **Profile:** "Signed in as" is now **PROFILE**. Photo, contact details (save right away), name and work details (HR approves), password reset link, appearance.
-- **HR (Employee Access tab):** change the website **logo**, and approve or reject **profile change requests**.
-- **Same search box everywhere, button effects, bigger tap targets on phones, Caps Lock warning** under every password box.
-- **Firestore rules:** republish `firestore.rules` (new: `config/brand`, `profile_requests`, and people can edit their own contact details and photo).
-- New file: `ui-extras.js` (upload it next to the root `index.html`).
+## Things to know
+- A public GitHub Pages site can be seen by anyone with the link. Firebase web keys are meant to be public. The Firestore rules protect the data.
+- Backup does not include private chats, saved forms, photos or signatures.
+- The Activity log records Admin Console actions, not what employees do in their own forms.

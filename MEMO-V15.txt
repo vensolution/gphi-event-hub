@@ -1,0 +1,37 @@
+TITLE
+Event Hub V15: what's new
+
+DETAILS
+What's new:
+
+HR FORMS
+• Leave Application: the printed form now looks exactly like the paper Leave Application Form. Pick the type of leave for each row (Sick Leave can be Paid or Unpaid) and print two copies on one page.
+• Your entries autosave as a draft and come back if the page closes.
+• New: Overtime without Official Business.
+• Your saved signature can print on your forms. Set it in PROFILE.
+
+MESSAGES
+• Chat with any member, make group chats and read HR announcements. Starting a new chat now works.
+
+PHONE
+• The site is easier to use on a phone: slide-in menu, pop-ups that open from the bottom, and tables shown as cards. On a computer it looks the same as before.
+
+PROFILE
+• Add your photo and update your contact details.
+• Choose Light or Dark mode.
+• Ask HR to change your name or work details.
+
+INVENTORY
+• When you send a stock out request, the quantity is reserved right away, so everyone sees the real available stock.
+• You can see your requests and return items if an event is cancelled.
+
+EVENT GAMES
+• New games and events have an Event name and an Event location.
+• Post Event Report: one "Send everything" button. A photo is required for the event and for every promoter, or tick "No photo (NA)".
+• Add as many promoters as you need, each with their own photos.
+• Liquidation has its own tile, and each event also has its own liquidation inside Event Games.
+
+OTHER
+• All dates and times follow Philippine Time.
+
+Please refresh (Ctrl+Shift+R, or open a private tab on your phone) to see the update. If something looks wrong, tell HR.
