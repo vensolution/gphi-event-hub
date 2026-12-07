@@ -52,7 +52,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 <!-- HOME -->
 <div id="v-home"><h2>What do you want to manage?</h2><div class="m">Pick one to get started.</div>
 <div class="hb"><button id="h-wheel"><span class="e">🎡</span><b>Spin the Wheel</b><span class="d">Events, prizes, links and winners</span></button>
-<button id="h-tracker"><span class="e">🎯</span><b>Physical Game Tracker</b><span class="d">Drop games and other physical games: players and merch given</span></button></div></div>
+<button id="h-tracker"><span class="e">🎯</span><b>Physical Game Tracker</b><span class="d">Drop games and other physical games: players and merch given</span></button>
+<button id="h-quiz"><span class="e">🧠</span><b>Quiz Tournament</b><span class="d">Station 1 registration, quiz rounds, live ranking and final results</span></button></div></div>
 
 <!-- SPIN THE WHEEL -->
 <div id="v-wheel" hidden>
@@ -73,6 +74,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 </div>
 
 <!-- PHYSICAL GAME TRACKER -->
+<!-- QUIZ TOURNAMENT (built by quiz-admin.js) -->
+<div id="v-quiz" hidden></div>
+
 <div id="v-tracker" hidden>
 <div id="nT" class="bn" hidden></div>
 <div class="tabs"><button id="gt-g" class="on">🎯 Games</button><button id="gt-d">📊 Event Data</button></div><div id="gd" hidden></div><div id="gmain">
@@ -96,11 +100,12 @@ let PW=sessionStorage.pw||'',D={events:[],prizes:[],spins:[],games:[],gmerch:[],
 const call=o=>fetch(API,{method:'POST',body:JSON.stringify({pass:PW,...o})}).then(r=>r.json());
 const BASE=location.origin+location.pathname.replace(/admin(\.html)?\/?$/,'').replace(/\/?$/,'/'),wlink=c=>BASE+'?e='+c,tlink=c=>BASE+'tracker.html?g='+c;
 function note(id,t,ok){const e=$(id);e.textContent=t;e.className='bn '+(ok?'ok':'er');e.hidden=!t;if(t&&ok)setTimeout(()=>{if(e.textContent==t)e.hidden=true},9000)}
-const TTL={wheel:'🎡 Spin the Wheel',tracker:'🎯 Physical Game Tracker'};
-function show(){const v=['wheel','tracker'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
- ['home','wheel','tracker'].forEach(x=>$('v-'+x).hidden=x!=v);$('top').hidden=v=='home';$('ttl').textContent=TTL[v]||''}
+const TTL={wheel:'🎡 Spin the Wheel',tracker:'🎯 Physical Game Tracker',quiz:'🧠 Quiz Tournament'};
+function show(){const v=['wheel','tracker','quiz'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ ['home','wheel','tracker','quiz'].forEach(x=>$('v-'+x).hidden=x!=v);$('top').hidden=v=='home';$('ttl').textContent=TTL[v]||'';
+ if(window.QZA){v=='quiz'?QZA.enter():QZA.leave()}}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});
-$('h-wheel').onclick=()=>location.hash='wheel';$('h-tracker').onclick=()=>location.hash='tracker';$('home').onclick=()=>{location.hash=''};
+$('h-wheel').onclick=()=>location.hash='wheel';$('h-tracker').onclick=()=>location.hash='tracker';$('h-quiz').onclick=()=>location.hash='quiz';$('home').onclick=()=>{location.hash=''};
 async function load(){const d=await call({action:'list'});if(d.error){$('lm').textContent=d.error;return}sessionStorage.pw=PW;D=Object.assign({games:[],gmerch:[],glog:[]},d);$('login').hidden=true;$('app').hidden=false;render();show()}
 $('go').onclick=()=>{PW=$('pw').value;load()};$('pw').onkeydown=e=>{if(e.key=='Enter')$('go').click()};if(PW)load();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const t=b.dataset.copy,done=()=>{const o=b.textContent;b.textContent='Copied ✓';setTimeout(()=>b.textContent=o,1500)};
@@ -818,5 +823,7 @@ var PER_CONFIG = {
   window.addEventListener('focus', function () { perFetch(true); });
 })();
 
-</script></body></html>
-
+</script>
+<!-- Quiz Tournament (separate Apps Script; see docs/QUIZ-TOURNAMENT.md) -->
+<script src="quiz-config.js"></script><script src="quiz-qr.js"></script><script src="quiz-admin.js"></script>
+</body></html>

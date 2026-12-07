@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ByBet Quiz · Station 1</title><link rel="icon" href="logo.webp">
+<script src="quiz-config.js"></script><script src="quiz-qr.js"></script>
+<style>
+:root{--g1:#0b4d2a;--g2:#17803f;--gold:#ffd23f;--ink:#0b3d22;--mut:#456;--bad:#c62828}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;color:#fff;padding:14px;background:linear-gradient(160deg,var(--g1),var(--g2) 60%,#0a5b2e);background-attachment:fixed}
+.w{max-width:980px;margin:0 auto}.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.lo{width:120px;height:auto}
+h1{margin:0;font-size:24px;color:var(--gold);text-shadow:0 2px 0 #0a3d1f}.sub{font-size:14px;opacity:.95}
+.card{background:#fff;color:var(--ink);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 6px 18px #0004}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.g2{grid-template-columns:1fr}}
+label{font-weight:700;font-size:14px;display:block}
+input{width:100%;padding:12px;margin:4px 0 10px;border:2px solid #17803f55;border-radius:10px;font:inherit;font-size:17px;color:var(--ink);background:#fff}input:focus{outline:0;border-color:#ff8a00}
+button{font:700 16px "Trebuchet MS",Arial,sans-serif;border:0;border-radius:10px;padding:12px 16px;min-height:46px;cursor:pointer;background:#e8f3ec;color:var(--ink)}button:disabled{opacity:.55;cursor:not-allowed}
+.big{width:100%;min-height:52px;font-size:19px;color:#fff;background:linear-gradient(#35c46b,#17803f);box-shadow:0 3px 0 #0b4d2a}.gold{color:#fff;background:linear-gradient(#ffd54a,#ff8a00);text-shadow:0 1px 0 #b45309}
+.err{background:#fdecea;color:#8a1c14;border-left:5px solid var(--bad);border-radius:8px;padding:10px 12px;margin:0 0 10px}.err:empty{display:none}.okb{background:#dcfce7;color:#166534;border-left:5px solid #16a34a;border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.ntc{background:#fff3cf;color:#6b4a00;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+.pid{font-size:40px;letter-spacing:3px;font-weight:800;color:var(--g2);text-align:center;margin:6px 0;font-variant-numeric:tabular-nums;user-select:all}
+.cnt{display:flex;gap:10px;flex-wrap:wrap}.cnt div{background:#fff2;border-radius:12px;padding:8px 14px}.cnt b{font-size:22px;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #17803f22;text-align:left}.sc{overflow-x:auto}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}.c-q{background:#dcfce7;color:#166534}.c-r{background:#fef3c7;color:#92400e}.c-d{background:#fee2e2;color:#991b1b}
+td button{min-height:38px;padding:6px 10px;font-size:14px}.qr{text-align:center}.qr svg{width:200px;height:200px;max-width:100%}
+button:focus-visible,input:focus-visible{outline:3px solid #ff8a00;outline-offset:2px}
+</style></head><body><div class="w">
+<div class="top"><img class="lo" src="logo.webp" alt="ByBet"><div><h1>Station 1 · Registration</h1><div class="sub" id="sub">Staff only</div></div></div>
+
+<div class="card" id="login" style="max-width:440px;margin:30px auto"><div id="lerr" class="err" role="alert"></div>
+ <label for="ev">Event code</label><input id="ev" autocapitalize="characters" autocomplete="off">
+ <label for="pin">Station PIN</label><input id="pin" type="password" autocomplete="off">
+ <label for="stf">Your name</label><input id="stf" autocomplete="off" placeholder="So we know who registered whom">
+ <button class="big" id="lgo">Sign in</button></div>
+
+<div id="app" hidden>
+ <div class="cnt"><div>Registered <b id="nr">0</b></div><div>Qualified <b id="nq">0</b></div><div>Waiting for the game <b id="nw">0</b></div><button id="out" style="margin-left:auto">Sign out</button></div>
+ <div class="g2">
+  <div class="card"><h3 style="margin:0 0 4px">1 · Register the participant</h3><div class="ntc" id="game"></div><div id="rerr" class="err" role="alert"></div>
+   <label for="fn">Full name</label><input id="fn" autocomplete="off"><label for="un">ByBet username</label><input id="un" autocomplete="off" autocapitalize="none" spellcheck="false"><label for="ct">Contact number</label><input id="ct" type="tel" inputmode="numeric" maxlength="11" placeholder="09171234567">
+   <button class="big" id="reg">Register participant</button></div>
+  <div class="card" id="pass"><h3 style="margin:0 0 4px">2 · Participant ID</h3><div class="mut" id="ph" style="color:var(--mut)">Register a participant to see their ID here.</div>
+   <div id="pb" hidden><div id="pn" style="text-align:center;font-size:19px;font-weight:700"></div><div class="pid" id="pidv"></div><div class="qr" id="qr"></div><div style="text-align:center;color:var(--mut);font-size:13px;margin:4px 0 10px">Scan with the phone to fill in the quiz sign-in. Write or screenshot the ID too.</div>
+    <div id="pst" class="okb"></div><button class="big gold" id="qual">Registration game completed → mark QUALIFIED</button><button style="width:100%;margin-top:8px" id="nxt">Next participant</button></div></div>
+ </div>
+ <div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Participants</h3><input id="q" type="search" placeholder="Search name, username…" style="max-width:300px;margin:0"><button id="fa" class="big" style="width:auto;padding:8px 14px;min-height:40px;background:#e8f3ec;color:var(--ink);box-shadow:none">All</button><button id="fp" style="padding:8px 14px;min-height:40px">Not qualified yet</button></div>
+  <div class="sc" style="margin-top:8px"><table><thead><tr><th>Name</th><th>Username</th><th>Contact</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const API=window.QUIZ_API,Q=new URLSearchParams(location.search);let E=(Q.get('e')||'').toUpperCase(),PIN='',STAFF='',P=[],cur=null,onlyPending=false,T=null,busy=false;
+$('ev').value=E;try{const s=JSON.parse(sessionStorage.getItem('qzst')||'null');if(s&&(!E||s.e===E)){E=s.e;PIN=s.pin;STAFF=s.staff;$('ev').value=E;login(true)}}catch(e){}
+const call=(a,d)=>fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,e:E,pin:PIN,staff:STAFF},d||{}))}).then(r=>r.json());
+$('lgo').onclick=()=>{E=$('ev').value.trim().toUpperCase();PIN=$('pin').value;STAFF=$('stf').value.trim();login(false)};
+async function login(silent){if(!API){$('lerr').textContent='The quiz is not set up yet (bybet/quiz-config.js is empty).';return}
+ try{const r=await call('st_check');if(!r.ok){if(!silent)$('lerr').textContent=r.error;sessionStorage.removeItem('qzst');return}
+  sessionStorage.setItem('qzst',JSON.stringify({e:E,pin:PIN,staff:STAFF}));T=r.t;$('login').hidden=true;$('app').hidden=false;$('sub').textContent=T.name+(T.location?' · '+T.location:'');
+  $('game').textContent='The participant must finish: '+(T.qualGame||'the registration game')+' — then tap QUALIFIED.';load();setInterval(load,10000)}
+ catch(e){$('lerr').textContent='Could not reach the server. Check the internet.'}}
+$('out').onclick=()=>{sessionStorage.removeItem('qzst');location.reload()};
+async function load(){try{const r=await call('st_list');if(!r.ok)return;P=r.players;$('nr').textContent=r.registered;$('nq').textContent=r.qualified;$('nw').textContent=r.registered-r.qualified;draw();
+ if(cur){const p=P.find(x=>x.pid===cur.pid);if(p&&p.qualified&&!cur.qualified){cur.qualified=true;paintPass()}}}catch(e){}}
+function draw(){const q=$('q').value.trim().toLowerCase(),L=P.filter(p=>(!onlyPending||(!p.qualified&&p.status==='active'))&&(!q||(p.fullname+' '+p.username+' '+p.pid).toLowerCase().includes(q)));
+ $('rows').innerHTML=L.map(p=>'<tr><td>'+esc(p.fullname)+'</td><td>@'+esc(p.username)+'</td><td>'+esc(p.contact)+'</td><td>'+(p.status==='dq'?'<span class="chip c-d">Disqualified</span>':p.qualified?'<span class="chip c-q">Qualified</span>':'<span class="chip c-r">Registered</span>')+'</td><td style="white-space:nowrap"><button data-id="'+esc(p.pid)+'" data-a="show">ID</button> '+(!p.qualified&&p.status==='active'?'<button data-id="'+esc(p.pid)+'" data-a="q">Qualify</button>':'')+'</td></tr>').join('')||'<tr><td colspan="5" style="color:var(--mut)">Nobody here yet.</td></tr>';
+ $('fa').style.background=onlyPending?'#e8f3ec':'';$('fa').style.color=onlyPending?'var(--ink)':'#fff';$('fp').style.background=onlyPending?'#ffd54a':''}
+$('q').oninput=draw;$('fa').onclick=()=>{onlyPending=false;draw()};$('fp').onclick=()=>{onlyPending=true;draw()};
+$('rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const p=P.find(x=>x.pid===b.dataset.id);if(!p)return;
+ if(b.dataset.a==='show'){cur=p;paintPass();$('pass').scrollIntoView({behavior:'smooth'});return}
+ if(!confirm('Mark '+p.fullname+' (@'+p.username+') as QUALIFIED?\nOnly do this after they finished the registration game.'))return;await qualify(p)};
+function paintPass(){$('ph').hidden=true;$('pb').hidden=false;$('pn').textContent=cur.fullname+' (@'+cur.username+')';$('pidv').textContent=cur.pid;
+ const url=new URL('quiz.html',location.href);url.search='?e='+encodeURIComponent(E)+'&u='+encodeURIComponent(cur.username)+'&id='+encodeURIComponent(cur.pid);
+ try{const q=qrcode(0,'M');q.addData(url.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){$('qr').textContent=''}
+ $('pst').className=cur.qualified?'okb':'ntc';$('pst').textContent=cur.qualified?'✔ QUALIFIED — can join the Quiz Tournament.':'Registered, NOT qualified yet. Finish: '+(T.qualGame||'the registration game');$('qual').hidden=!!cur.qualified}
+$('reg').onclick=async()=>{if(busy)return;$('rerr').textContent='';const fn=$('fn').value.trim(),un=$('un').value.trim(),ct=$('ct').value.replace(/\D/g,'');
+ if(!fn||!un||!ct){$('rerr').textContent='Please fill in the full name, ByBet username and contact number.';return}
+ busy=$('reg').disabled=true;$('reg').textContent='Registering…';
+ try{const r=await call('st_register',{fullname:fn,username:un,contact:ct});
+  if(r.ok){cur=r.player;['fn','un','ct'].forEach(i=>$(i).value='');paintPass();load();$('pass').scrollIntoView({behavior:'smooth'})}
+  else{$('rerr').textContent=r.error;if(r.existing){$('rerr').textContent+=' It is '+r.existing.fullname+' ('+(r.existing.qualified?'qualified':'not qualified yet')+'). Tap "ID" in the list to show their ID.'}}}
+ catch(e){$('rerr').textContent='Connection problem. Check the internet and try again. (Check the list first so you do not register twice.)'}
+ finally{busy=$('reg').disabled=false;$('reg').textContent='Register participant'}};
+async function qualify(p){try{const r=await call('st_qualify',{pid:p.pid});if(!r.ok){alert(r.error);return}if(cur&&cur.pid===p.pid){cur.qualified=true;paintPass()}load()}catch(e){alert('Connection problem. Try again.')}}
+$('qual').onclick=()=>{if(cur&&confirm('Confirm: '+cur.fullname+' completed the registration game?'))qualify(cur)};
+$('nxt').onclick=()=>{cur=null;$('pb').hidden=true;$('ph').hidden=false;$('fn').focus()};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
+</script></body></html>
