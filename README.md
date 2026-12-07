@@ -18,6 +18,7 @@ V15 = everything from V1 to V14 in one package, plus complete guides. Start with
 | `bybet/index.html` | Public Spin the Wheel page for players |
 | `bybet/tracker.html` | Public Physical Game Tracker for staff |
 | `bybet/config.js`, `bybet/sw.js`, `bybet/logo.webp` | ByBet settings, offline helper and logo |
+| `quiz-tournament.gs`, `bybet/quiz*.html/js` | **Quiz Tournament** (Station 1 registration, QR join, rounds, live leaderboard, final results). Own Apps Script. See `docs/QUIZ-TOURNAMENT.md` |
 | `.nojekyll` | Required by GitHub Pages. Keep it |
 | `CHANGELOG.md` | Everything that changed, by date |
 | `MEMO-V15.txt` | Ready text to post as a website memo |
@@ -45,6 +46,7 @@ The same site works on both. On a phone the menu becomes a slide-in drawer, pop-
 ## Public links (no sign-in for players or staff)
 - Wheel: `https://<you>.github.io/<repo>/bybet/index.html?e=EVENTCODE`
 - Game tracker: `https://<you>.github.io/<repo>/bybet/tracker.html?g=GAMECODE`
+- Quiz Tournament: player `bybet/quiz.html?e=EVENTCODE`, leaderboard `bybet/quiz-leaderboard.html?e=EVENTCODE`, Station 1 `bybet/quiz-station.html?e=EVENTCODE`
 Event Games admin is protected by the passcode (`ADMIN_PASSCODE` in Apps Script properties).
 
 ## Things to know

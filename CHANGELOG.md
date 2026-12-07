@@ -33,3 +33,8 @@ HR Forms, Inventory, Assets/Links, Event Games. Files unchanged since: `firebase
 - **ByBet New game:** Event name + Event location (saved as "Event Name - Event Location").
 - **Phone layout:** slide-in menu, bottom-sheet pop-ups, one card per row for entry tables. Computer layout unchanged.
 - **V15:** version label in the sidebar and login page now says "Event Hub V15", so you can see the update arrived. Complete guides added.
+
+## Quiz Tournament (add-on to V15)
+- **New:** Quiz Tournament in ByBet Admin (new tile): Station 1 registration + qualification, QR joining, rounds of 3+ players, server-side scoring, no-tie ranking, live LED-wall leaderboard, final results, audit log, CSV export. Own Apps Script (`quiz-tournament.gs`), link in `bybet/quiz-config.js`. Guide: `docs/QUIZ-TOURNAMENT.md`.
+- **Changed:** `bybet/admin.html` (tile + view + 3 script lines), `bybet/sw.js` (quiz pages excluded from the wheel's offline cache, cache `spin-v13`).
+- Not changed: HR site, Firestore rules, wheel, tracker, Post Event Report, Liquidation.
