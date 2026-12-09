@@ -1,117 +1,129 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ByBet Quiz Tournament</title><link rel="icon" href="logo.webp"><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script src="quiz-config.js"></script>
 <style>
-:root{--g1:#0b4d2a;--g2:#17803f;--gold:#ffd23f;--ink:#0b3d22;--mut:#456;--bad:#c62828;--ok:#15803d}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;color:#fff;padding:14px 14px calc(14px + env(safe-area-inset-bottom));
-background:radial-gradient(circle at 15% 8%,#fff3,transparent 22%),radial-gradient(circle at 90% 30%,#ffe08a40,transparent 25%),linear-gradient(160deg,var(--g1),var(--g2) 55%,#0a5b2e);background-attachment:fixed}
-.w{max-width:560px;margin:0 auto;text-align:center}.lo{width:170px;max-width:55%;height:auto}
-h1{margin:6px 0 2px;font-size:26px;line-height:1.1;color:var(--gold);text-shadow:0 3px 0 #0a3d1f}
-.sub{font-size:14px;opacity:.95;margin-bottom:8px}
-.card{background:#fff;color:var(--ink);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 18px #0004;text-align:left}
+:root{--g0:#062e19;--g1:#0b4d2a;--g2:#17803f;--gold:#ffd23f;--ink:#0b3d22;--mut:#4d6355;--bad:#c62828;--ok:#15803d;--r:#e21b3c;--b:#1368ce;--y:#e0a100;--gr:#26890c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0}
+body{min-height:100vh;min-height:100dvh;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;color:#fff;padding:12px 12px calc(14px + env(safe-area-inset-bottom));
+background:radial-gradient(circle at 12% 0,#2fd16a40,transparent 40%),radial-gradient(circle at 100% 30%,#ffd23f26,transparent 36%),linear-gradient(165deg,var(--g0),var(--g1) 55%,#0a5b2e);background-attachment:fixed}
+.w{max-width:560px;margin:0 auto;text-align:center}.lo{width:140px;max-width:48%;height:auto}
+h1{margin:4px 0 2px;font-size:25px;line-height:1.1;color:var(--gold);text-shadow:0 3px 0 #06301a}
+.sub{font-size:14px;opacity:.95;margin-bottom:6px}
+.card{background:#fff;color:var(--ink);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 8px 22px #0005;text-align:left}
 label{font-weight:700;font-size:14px;display:block}
-input{width:100%;padding:13px;margin:4px 0 12px;border:2px solid #17803f55;border-radius:10px;font:inherit;font-size:17px;color:var(--ink);background:#fff}
-input:focus{outline:0;border-color:#ff8a00}#pid{text-transform:uppercase;letter-spacing:1px}
-.big{width:100%;min-height:52px;padding:13px;border:0;border-radius:12px;background:linear-gradient(#ffd54a,#ff8a00);color:#fff;font:700 20px "Trebuchet MS",Arial,sans-serif;text-shadow:0 2px 0 #b45309;box-shadow:0 4px 0 #b45309,0 8px 14px #0004;cursor:pointer}
-.big:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #b45309}.big:disabled{opacity:.55;cursor:not-allowed}
-.lnk{background:none;border:0;color:var(--gold);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;margin:10px 0 0;min-height:44px}
-.err{background:#fdecea;color:#8a1c14;border-left:5px solid var(--bad);border-radius:8px;padding:10px 12px;font-size:15px;margin:0 0 12px}.err:empty{display:none}
-.ntc{background:#fff3cf;color:#6b4a00;border-radius:10px;padding:8px 12px;font-size:14px;margin:8px 0}
+input{width:100%;padding:14px;margin:6px 0 12px;border:3px solid #17803f44;border-radius:14px;font:inherit;font-size:18px;color:var(--ink);background:#fff}
+input:focus{outline:0;border-color:#ff8a00}
+.big{width:100%;min-height:54px;padding:13px;border:0;border-radius:14px;background:linear-gradient(#ffd54a,#ff8a00);color:#fff;font:700 20px "Trebuchet MS",Arial,sans-serif;text-shadow:0 2px 0 #b45309;box-shadow:0 5px 0 #b45309,0 10px 16px #0004;cursor:pointer}
+.big:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #b45309}.big:disabled{opacity:.55;cursor:not-allowed}
+.lnk{background:none;border:0;color:var(--g2);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;margin:10px 0 0;min-height:44px}
+.err{background:#fdecea;color:#8a1c14;border-left:6px solid var(--bad);border-radius:10px;padding:10px 12px;font-size:15px;margin:0 0 12px}.err:empty{display:none}
+.s1{background:#fff3cf;color:#6b4a00;border-radius:14px;padding:14px;margin:0 0 12px;text-align:center;font-size:16px;font-weight:700}.s1 b{display:block;font-size:44px;line-height:1}
+.warn{background:#fff3cf;color:#6b3f00;border:2px dashed #ff8a00;border-radius:14px;padding:10px 12px;font-size:14px;margin:10px 0;text-align:center;font-weight:700}
 .rd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #17803f22}.rd:last-child{border:0}
-.rd b{font-size:17px}.rd small{display:block;color:var(--mut);font-weight:400}.rd button{width:auto;min-width:96px;min-height:46px;padding:8px 14px;font-size:16px}
+.rd b{font-size:17px}.rd small{display:block;color:var(--mut);font-weight:400}.rd button{width:auto;min-width:96px;min-height:48px;padding:8px 14px;font-size:17px}
 .chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle}
 .c-open{background:#dcfce7;color:#166534}.c-run{background:#fef3c7;color:#92400e}.c-end{background:#e5e7eb;color:#4b5563}
-.num{font-size:84px;line-height:1;color:var(--g2);font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.num{font-size:96px;line-height:1;color:var(--g2);font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .ctr{text-align:center}.mut{color:var(--mut);font-size:14px}
-.bar{height:12px;border-radius:99px;background:#17803f22;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#ffc107 70%,#ef4444);transform-origin:left;border-radius:99px}
-.hd{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--mut)}.tm{font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}.tm.low{color:var(--bad)}
-.qt{font-size:21px;line-height:1.3;margin:12px 0 14px;font-weight:700;overflow-wrap:anywhere}
-.op{display:flex;gap:12px;align-items:center;width:100%;min-height:58px;margin:0 0 10px;padding:10px 14px;text-align:left;background:#f1f8f3;color:var(--ink);border:2px solid #17803f44;border-radius:14px;font:700 17px "Trebuchet MS",Arial,sans-serif;cursor:pointer;overflow-wrap:anywhere}
-.op b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--g2);color:#fff;display:flex;align-items:center;justify-content:center}
-.op.sel{border-color:#ff8a00;background:#fff3df;box-shadow:0 0 0 3px #ff8a0044}.op.sel b{background:#ff8a00}.op:disabled{cursor:default}.op.lk:not(.sel){opacity:.5}
-.res{text-align:center}.res .ic{font-size:64px;line-height:1}.res h2{margin:4px 0;font-size:28px}.res.good h2{color:var(--ok)}.res.bad h2{color:var(--bad)}
-.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat div{background:#f1f8f3;border-radius:12px;padding:10px 4px;text-align:center}.stat b{display:block;font-size:26px;color:var(--g2)}.stat span{font-size:12px;color:var(--mut)}
+/* question screen */
+.qtop{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin:2px 4px 8px}
+.qtop .tm{font-size:38px;font-variant-numeric:tabular-nums;color:#fff;min-width:64px;text-align:right}.qtop .tm.low{color:var(--gold);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.15)}}
+.bar{height:14px;border-radius:99px;background:#ffffff33;overflow:hidden;margin:0 0 10px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd23f,#ff8a00);transform-origin:left;border-radius:99px}
+.qbox{background:#fff;color:var(--ink);border-radius:20px;padding:16px;font-size:21px;line-height:1.3;font-weight:800;overflow-wrap:anywhere;text-align:center;box-shadow:0 8px 20px #0005;margin-bottom:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ops{display:grid;gap:10px;grid-template-columns:1fr}
+.op{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:10px 14px;text-align:left;color:#fff;border:0;border-radius:16px;font:800 19px "Trebuchet MS",Arial,sans-serif;cursor:pointer;overflow-wrap:anywhere;box-shadow:0 5px 0 #0004;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.op:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #0004}
+.op i{flex:none;width:38px;height:38px;font-style:normal;font-size:26px;display:flex;align-items:center;justify-content:center;background:#0003;border-radius:10px}
+.o0{background:var(--r)}.o1{background:var(--b)}.o2{background:var(--y)}.o3{background:var(--gr)}
+.op:disabled{cursor:default}.ops.lk .op:not(.sel){opacity:.35;filter:grayscale(.5)}.op.sel{outline:5px solid #fff;box-shadow:0 0 0 9px #ffffff55}
+.stat{font-size:15px;min-height:22px;margin-top:10px;font-weight:700;color:#fff}
+.res{text-align:center}.res .ic{font-size:72px;line-height:1}.res h2{margin:4px 0;font-size:30px}.res.good h2{color:var(--ok)}.res.bad h2{color:var(--bad)}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.st3 div{background:#eef7f0;border-radius:14px;padding:10px 4px;text-align:center}.st3 b{display:block;font-size:26px;color:var(--g2)}.st3 span{font-size:12px;color:var(--mut)}
 .rv{border-top:1px solid #17803f22;padding:10px 0;font-size:15px}.rv .a{font-weight:700}.rv .y{color:var(--ok)}.rv .n{color:var(--bad)}
 #conn{position:fixed;left:0;right:0;top:0;background:#ffd23f;color:#3b2a00;text-align:center;font-size:14px;padding:6px;z-index:9}
+.spin{width:44px;height:44px;border:6px solid #ffffff44;border-top-color:var(--gold);border-radius:50%;margin:18px auto;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style></head><body>
 <div id="conn" hidden>Connection problem. Trying again…</div>
 <div class="w">
-<img class="lo" src="logo.webp" width="170" height="62" alt="ByBet"><h1 id="ttl">Quiz Tournament</h1><div class="sub" id="sub">Loading…</div>
+<div id="head"><img class="lo" src="logo.webp" width="140" height="51" alt="ByBet"><h1 id="ttl">Quiz Tournament</h1><div class="sub" id="sub">Loading…</div></div>
 
 <div id="s-gate" class="card" hidden>
+ <div id="s1box" class="s1" hidden><b>1</b>Go to <u>Station 1</u> first.<br><span style="font-weight:400;font-size:14px">Finish the game there and get your passport stamped, then scan again.</span></div>
  <div id="gerr" class="err" role="alert"></div>
- <label for="usr">ByBet username</label><input id="usr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
- <label for="pid">Participant ID <span class="mut" style="font-weight:400">(from Station 1)</span></label><input id="pid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BB-XXXXXX">
- <button class="big" id="gbtn">Continue</button>
- <div class="mut ctr" style="margin-top:10px">You must register and qualify at Station 1 first.</div>
+ <label for="usr">Type your name or ByBet username</label><input id="usr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. Juan Dela Cruz or juan_bb">
+ <button class="big" id="gbtn">Join the quiz</button>
+ <div class="mut ctr" style="margin-top:10px">Use the same name or username you gave at Station 1.</div>
 </div>
 
-<div id="s-rounds" class="card" hidden><b id="hi" style="font-size:19px"></b><div class="mut" id="rinfo" style="margin-bottom:6px">Pick a round to join the waiting lobby.</div><div id="rl"></div><div id="rerr" class="err"></div></div>
+<div id="s-rounds" class="card" hidden><b id="hi" style="font-size:20px"></b><div class="mut" id="rinfo" style="margin-bottom:6px">Pick a round to join the waiting lobby.</div><div id="rl"></div><div id="rerr" class="err"></div></div>
 
-<div id="s-lobby" class="card ctr" hidden><b id="lrn" style="font-size:20px"></b><div class="num" id="lcnt">0</div><div class="mut" id="lsub">players waiting</div><div class="ntc" id="lmsg"></div><div class="mut">You're in. Keep this page open — the quiz starts by itself.</div><button class="lnk" id="lleave" style="color:var(--g2)">Leave this round</button></div>
+<div id="s-lobby" class="card ctr" hidden><b id="lrn" style="font-size:21px"></b><div class="num" id="lcnt">0</div><div class="mut" id="lsub">players waiting</div>
+ <div class="warn" id="lmsg" style="background:#eaf7ee;border-color:#17803f;color:var(--ink)"></div>
+ <div class="warn">⚠️ Stay on this page. If you switch tabs or apps while the quiz is running, you are <u>disqualified</u>.</div>
+ <div class="mut">You're in. The quiz starts by itself.</div><button class="lnk" id="lleave">Leave this round</button></div>
 
-<div id="s-count" class="card ctr" hidden><div class="mut">Get ready!</div><div class="num" id="ccnt">5</div><div class="mut" id="cinfo"></div></div>
+<div id="s-count" class="card ctr" hidden><div class="mut" style="font-size:18px;font-weight:800">Get ready!</div><div class="num" id="ccnt">5</div><div class="mut" id="cinfo"></div><div class="warn">⚠️ Do not leave this page — switching tabs or apps = disqualified.</div></div>
 
-<div id="s-q" class="card" hidden>
- <div class="hd"><span id="qn">Question 1</span><span class="tm" id="qt">0</span></div><div class="bar"><i id="qb"></i></div>
- <div class="qt" id="qtx"></div><div id="qop"></div>
- <button class="big" id="qlock" disabled>Lock in answer</button><div class="mut ctr" id="qmsg" style="margin-top:8px" aria-live="polite"></div>
+<div id="s-load" hidden><div class="spin"></div><div style="font-weight:800">Next question…</div></div>
+
+<div id="s-q" hidden>
+ <div class="qtop"><span id="qn">Question 1</span><span class="tm" id="qt">0</span></div><div class="bar"><i id="qb"></i></div>
+ <div class="qbox" id="qtx"></div><div class="ops" id="qop"></div><div class="stat" id="qmsg" aria-live="polite"></div>
 </div>
 
-<div id="s-gap" class="card res" hidden><div class="ic" id="gic"></div><h2 id="gh"></h2><div id="gpts" class="mut"></div><div class="stat" style="grid-template-columns:1fr 1fr"><div><b id="gtot">0</b><span>your points</span></div><div><b id="gnext">–</b><span id="gnl">next question in</span></div></div><div class="mut">The correct answers are shown when the round ends.</div></div>
+<div id="s-gap" class="card res" hidden><div class="ic" id="gic"></div><h2 id="gh"></h2><div id="gpts" class="mut" style="font-size:18px;font-weight:800"></div>
+ <div class="st3" style="grid-template-columns:1fr 1fr"><div><b id="gtot">0</b><span>your points</span></div><div><b id="gnext">–</b><span id="gnl">next question in</span></div></div>
+ <div class="warn">Stay on this page until the quiz ends.</div></div>
 
 <div id="s-end" class="card" hidden>
  <div class="res"><div class="ic">🏁</div><h2 id="eh">Round complete</h2></div>
- <div class="stat"><div><b id="epts">0</b><span>round points</span></div><div><b id="ecor">0</b><span>correct</span></div><div><b id="erk">–</b><span>round rank</span></div></div>
- <div class="ctr" id="eov" style="font-weight:700"></div>
+ <div class="st3"><div><b id="epts">0</b><span>round points</span></div><div><b id="ecor">0</b><span>correct</span></div><div><b id="erk">–</b><span>round rank</span></div></div>
+ <div class="ctr" id="eov" style="font-weight:800"></div>
  <div style="margin-top:12px"><b>Your answers</b><div id="erv"></div></div>
  <button class="big" id="eback" style="margin-top:14px">Back to rounds</button>
 </div>
-<div id="s-dq" class="card ctr" hidden><div style="font-size:50px">⛔</div><b id="dqm"></b></div>
+<div id="s-dq" class="card ctr" hidden><div style="font-size:56px">⛔</div><b id="dqm" style="font-size:18px"></b></div>
 <div class="sub" style="margin-top:14px;opacity:.85">Play responsibly. Know when to stop.</div>
 </div>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const Q=new URLSearchParams(location.search),E=(Q.get('e')||'').toUpperCase(),API=window.QUIZ_API,SK='qz_'+E;
-const SCR=['gate','rounds','lobby','count','q','gap','end','dq'];
-let S={ptok:'',exp:0,pid:'',name:'',user:'',maxRounds:1},R=null,offset=0,bestRtt=1e9,pollT=0,tickT=0,cur=null,sel=-1,sending=false,gone=false;
-const show=n=>SCR.forEach(x=>$('s-'+x).hidden=x!==n);
-const srv=()=>Date.now()+offset;
-function conn(b){$('conn').hidden=!b}
+const Q=new URLSearchParams(location.search),E=(Q.get('e')||'').toUpperCase(),API=window.QUIZ_API,SK='qz2_'+E;
+const SCR=['gate','rounds','lobby','count','load','q','gap','end','dq'],SH=['◆','▲','●','■'],L='ABCD';
+let S={ptok:'',exp:0,pid:'',name:'',user:'',maxRounds:1,tabDq:true},R=null,offset=0,bestRtt=1e9,sched=null,QC={},RES={},MY={},ACK={},ctl={},jit=Math.random()*700,tickT=0,lobbyT=0,rlT=0,lastPoll=0,gone=false,shown='',hiddenAt=0,busy=false;
+const show=n=>SCR.forEach(x=>$('s-'+x).hidden=x!==n),srv=()=>Date.now()+offset,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const conn=b=>$('conn').hidden=!b;
 async function api(body,get){const t0=Date.now();let r;
  try{r=await fetch(get?API+'?'+new URLSearchParams(body):API,get?{cache:'no-store'}:{method:'POST',body:JSON.stringify(body)});r=await r.json();conn(false)}catch(e){conn(true);throw e}
  const t1=Date.now();if(r&&r.now&&t1-t0<bestRtt){bestRtt=t1-t0;offset=r.now-(t0+t1)/2}return r}
 function fail(m){$('s-gate').hidden=true;$('sub').textContent=m}
-if(!API||!E){fail(!API?'The quiz is not set up yet. Please tell the staff.':'Tournament not found. Please scan the QR code again.')}
-else init();
+if(!API||!E){fail(!API?'The quiz is not set up yet. Please tell the staff.':'Tournament not found. Please scan the QR code again.')}else init();
+document.addEventListener('contextmenu',e=>{if(!$('s-q').hidden)e.preventDefault()});
 async function init(){
  try{const r=await api({a:'info',e:E},1);if(!r.ok){fail(r.error);return}
   $('ttl').textContent=r.t.title||'Quiz Tournament';document.title=r.t.name+' · Quiz';$('sub').textContent=r.t.name+(r.t.location?' · '+r.t.location:'');
   if(r.t.status==='finalized'){fail('This tournament has ended. Thank you for playing!');return}
  }catch(e){$('sub').textContent='Could not load. Check your signal…';setTimeout(init,2500);return}
  let sv={};try{sv=JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){}
- const u=Q.get('u')||sv.u||'',p=Q.get('id')||sv.p||'';$('usr').value=u;$('pid').value=p;
- if(Q.get('id'))history.replaceState(null,'',location.pathname+'?e='+encodeURIComponent(E));
- show('gate');if(u&&p)verify(true)}
-$('gbtn').onclick=()=>verify(false);$('pid').onkeydown=$('usr').onkeydown=e=>{if(e.key==='Enter')verify(false)};
+ const u=Q.get('u')||sv.u||'';$('usr').value=u;show('gate');if(u)verify(true)}
+$('gbtn').onclick=()=>verify(false);$('usr').onkeydown=e=>{if(e.key==='Enter')verify(false)};
 async function verify(silent){
- const u=$('usr').value.trim(),p=$('pid').value.trim();$('gerr').textContent='';
- if(!u||!p){if(!silent)$('gerr').textContent='Please enter your ByBet username and Participant ID.';return}
- $('gbtn').disabled=true;$('gbtn').textContent='Checking…';
- try{const r=await api({a:'verify',e:E,username:u,pid:p});
-  if(!r.ok){show('gate');$('gerr').textContent=r.error||'Could not verify.';if(r.code==='NOT_REGISTERED'||r.code==='BAD_ID'||r.code==='DQ'||r.code==='FINALIZED')try{localStorage.removeItem(SK)}catch(e){}return}
-  S={ptok:r.ptok,exp:r.exp,pid:r.pid,name:r.player.name,user:r.player.username,maxRounds:r.maxRounds};
-  try{localStorage.setItem(SK,JSON.stringify({u:r.player.username,p:r.pid}))}catch(e){}
+ const u=$('usr').value.trim();$('gerr').textContent='';$('s1box').hidden=true;
+ if(u.length<2){if(!silent)$('gerr').textContent='Please type your name or your ByBet username.';return}
+ if(busy)return;busy=true;$('gbtn').disabled=true;$('gbtn').textContent='Checking…';
+ try{const r=await api({a:'verify',e:E,username:u});
+  if(!r.ok){show('gate');if(r.code==='NOT_REGISTERED'||r.code==='NOT_QUALIFIED'){$('s1box').hidden=false}else $('gerr').textContent=r.error||'Could not verify.';return}
+  S={ptok:r.ptok,exp:r.exp,pid:r.pid,name:r.player.name,user:r.player.username,maxRounds:r.maxRounds,tabDq:r.tabDq!==false};
+  try{localStorage.setItem(SK,JSON.stringify({u:r.player.username}))}catch(e){}
   const m=r.mine&&r.mine[0];if(m){enter(m.rid,m.rtok,m.name);return}
   roundsView(r.rounds)}
- catch(e){show('gate');$('gerr').textContent='Connection problem. Please check your signal and tap Continue again.'}
- finally{$('gbtn').disabled=false;$('gbtn').textContent='Continue'}}
+ catch(e){show('gate');$('gerr').textContent='Connection problem. Please check your signal and tap again.'}
+ finally{busy=false;$('gbtn').disabled=false;$('gbtn').textContent='Join the quiz'}}
 /* ---- round list ---- */
-let rlT=0;
 function roundsView(list){show('rounds');$('hi').textContent='Hi, '+S.name+'!';draw(list);clearTimeout(rlT);rlT=setTimeout(refreshRounds,4000)}
-async function refreshRounds(){if($('s-rounds').hidden)return;try{const r=await api({a:'rounds',e:E},1);if(r.ok){if(r.status==='finalized'){fail('This tournament has ended. Thank you for playing!');show('dqx');return}draw(r.rounds)}}catch(e){}rlT=setTimeout(refreshRounds,4000)}
+async function refreshRounds(){if($('s-rounds').hidden)return;try{const r=await api({a:'rounds',e:E},1);if(r.ok){if(r.status==='finalized'){fail('This tournament has ended. Thank you for playing!');show('dq');$('dqm').textContent='This tournament has ended. Thank you for playing!';return}draw(r.rounds)}}catch(e){}rlT=setTimeout(refreshRounds,4000)}
 function draw(list){const lab={open:['Open','c-open'],running:['In progress','c-run'],ended:['Finished','c-end']};
  $('rl').innerHTML=list.length?list.map(r=>{const l=lab[r.status]||lab.ended,can=r.status==='open';return'<div class="rd"><div><b>'+esc(r.name)+'</b><span class="chip '+l[1]+'">'+l[0]+'</span><small>'+r.joined+' waiting · '+r.n+' questions · '+r.timeSec+'s each</small></div>'+(can?'<button class="big" data-r="'+esc(r.rid)+'">Join</button>':'')+'</div>'}).join(''):'<div class="mut" style="padding:10px 0">No rounds yet. Please wait for the host to open one.</div>'}
 $('rl').onclick=async e=>{const b=e.target.closest('button[data-r]');if(!b)return;b.disabled=true;$('rerr').textContent='';
@@ -119,53 +131,70 @@ $('rl').onclick=async e=>{const b=e.target.closest('button[data-r]');if(!b)retur
   if(!r.ok){$('rerr').textContent=r.error;b.disabled=false;if(r.code==='SESSION'){show('gate');$('gerr').textContent=r.error}else refreshRounds();return}
   const nm=b.closest('.rd').querySelector('b').textContent;enter(r.rid,r.rtok,nm)}
  catch(x){$('rerr').textContent='Connection problem. Please try again.';b.disabled=false}};
-/* ---- in a round ---- */
-function enter(rid,rtok,name){clearTimeout(rlT);R={rid,rtok,name};cur=null;sel=-1;sending=false;gone=false;poll()}
+/* ---- in a round: the phone runs the timeline by itself and only talks to the server when it needs something ---- */
+function enter(rid,rtok,name){clearTimeout(rlT);clearInterval(tickT);tickT=0;R={rid,rtok,name};sched=null;QC={};RES={};MY={};ACK={};ctl={};shown='';gone=false;lastPoll=0;fetchState()}
+function stop(){gone=true;clearInterval(tickT);tickT=0;clearTimeout(lobbyT)}
 $('lleave').onclick=async()=>{if(!confirm('Leave this round?'))return;try{const r=await api({a:'leaveround',e:E,pid:S.pid,ptok:S.ptok,exp:S.exp,rid:R.rid,rtok:R.rtok});if(!r.ok){alert(r.error);return}}catch(e){return}stop();R=null;verify(true)};
-function stop(){clearTimeout(pollT);clearInterval(tickT);gone=true}
-async function poll(){clearTimeout(pollT);if(!R||gone)return;let d;
- try{d=await api({a:'play',e:E,rid:R.rid,pid:S.pid,rtok:R.rtok})}catch(e){pollT=setTimeout(poll,2000);return}
- if(!d.ok){if(d.code==='SESSION'||d.code==='NOT_IN_ROUND'||d.code==='FINALIZED'){stop();R=null;show('gate');$('gerr').textContent=d.error;return}pollT=setTimeout(poll,3000);return}
- handle(d)}
-function next(ms){clearTimeout(pollT);pollT=setTimeout(poll,Math.max(250,Math.min(ms,6000)))}
-function handle(d){cur=d;clearInterval(tickT);
- if(d.phase==='dq'){show('dq');$('dqm').textContent=d.message;stop();return}
+async function fetchState(){if(!R||gone)return;lastPoll=Date.now();let d;
+ try{d=await api({a:'play',e:E,rid:R.rid,pid:S.pid,rtok:R.rtok})}catch(e){if(!sched){clearTimeout(lobbyT);lobbyT=setTimeout(fetchState,2000)}throw e}
+ apply(d);return d}
+function apply(d){
+ if(!d.ok){if(d.code==='SESSION'||d.code==='NOT_IN_ROUND'||d.code==='FINALIZED'){stop();R=null;show('gate');$('gerr').textContent=d.error}return}
+ if(d.tabDq!=null)S.tabDq=d.tabDq;if(d.sched)sched=d.sched;if(d.next)QC[d.next.qi]=d.next;
+ if(d.phase==='dq'){stop();show('dq');$('dqm').textContent=d.message;return}
  if(d.phase==='cancelled'){stop();R=null;alert('This round was cancelled by the host.');verify(true);return}
- if(d.phase==='lobby'){show('lobby');$('lrn').textContent=d.round.name;$('lcnt').textContent=d.joined;$('lsub').textContent=d.joined===1?'player waiting':'players waiting';
-  const need=d.min-d.joined;$('lmsg').textContent=need>0?'Waiting for '+need+' more player'+(need>1?'s':'')+' (minimum '+d.min+')':'Ready! Waiting for the host to start the round.';next(2000);return}
- if(d.phase==='countdown'){show('count');$('cinfo').textContent=d.round.name+' · '+d.n+' questions · '+d.timeSec+'s each';
-  const tk=()=>{const s=Math.max(0,Math.ceil((d.goAt-srv())/1000));$('ccnt').textContent=s};tk();tickT=setInterval(tk,200);next(d.goAt-srv()+150);return}
- if(d.phase==='question'){showQ(d);return}
- if(d.phase==='gap'){showGap(d);return}
- if(d.phase==='ended'){showEnd(d);stop()}}
-function showQ(d){show('q');$('qn').textContent='Question '+(d.qi+1)+' of '+d.n;$('qtx').textContent=d.text;$('qmsg').textContent='';
- const L='ABCD';$('qop').innerHTML=d.options.map((o,i)=>'<button class="op" data-i="'+i+'"><b>'+L[i]+'</b><span>'+esc(o)+'</span></button>').join('');
- sel=d.locked?d.pos:-1;paintSel(d.locked);const total=d.closeAt-d.openAt;
- const tk=()=>{const left=d.closeAt-srv(),s=Math.max(0,Math.ceil(left/1000));$('qt').textContent=s;$('qt').classList.toggle('low',s<=5);$('qb').style.transform='scaleX('+Math.max(0,Math.min(1,left/total))+')';
-  if(left<=0&&!cur.auto&&!cur.locked&&sel>=0&&!sending){cur.auto=1;submit(true)}
-  if(left<=0){$('qlock').disabled=true;if(!cur.locked&&sel<0)$('qmsg').textContent="Time's up — no answer recorded."}};
- tk();tickT=setInterval(tk,100);next(Math.min(6000,d.closeAt+2300-srv()))}
-function paintSel(locked){[...$('qop').children].forEach(b=>{const on=+b.dataset.i===sel;b.classList.toggle('sel',on);b.classList.toggle('lk',locked);b.disabled=!!locked});
- $('qlock').disabled=locked||sel<0;$('qlock').textContent=locked?'Answer locked ✓':'Lock in answer';if(locked)$('qmsg').textContent='Answer locked. Waiting for the time to run out…'}
-$('qop').onclick=e=>{const b=e.target.closest('.op');if(!b||!cur||cur.locked||b.disabled)return;if(cur.closeAt-srv()<=0)return;sel=+b.dataset.i;paintSel(false)};
-$('qlock').onclick=()=>submit(false);
-async function submit(auto){if(sending||!cur||cur.locked||sel<0)return;sending=true;$('qlock').disabled=true;$('qmsg').textContent=auto?"Time's up — sending your answer…":'Sending…';
- const qi=cur.qi,pos=sel;
- for(let t=0;t<4;t++){
-  try{const r=await api({a:'answer',e:E,rid:R.rid,pid:S.pid,rtok:R.rtok,qi,pos});
-   if(r.ok){if(cur&&cur.qi===qi){cur.locked=true;cur.pos=pos;paintSel(true);if(navigator.vibrate)navigator.vibrate(30)}sending=false;return}
-   sending=false;$('qmsg').textContent=r.code==='TOO_LATE'||r.code==='NOT_OPEN'?"Time's up — that answer was too late.":r.error;if(cur)cur.locked=true;return}
-  catch(e){await new Promise(r=>setTimeout(r,800))}}
- sending=false;$('qmsg').textContent='Could not send your answer. Check your signal.';$('qlock').disabled=false}
-function showGap(d){show('gap');const l=d.last,ok=l.status==='correct',pend=l.status==='pending';
- $('gic').textContent=pend?'⏳':ok?'✅':l.status==='wrong'?'❌':'⌛';$('gh').textContent=pend?'Scoring…':ok?'Correct!':l.status==='wrong'?'Not quite':'No answer';
- $('gpts').textContent=pend?'':ok?'+'+l.points+' points':'0 points';$('s-gap').className='card res '+(ok?'good':l.status==='wrong'?'bad':'');$('gtot').textContent=d.total;
- const tgt=d.nextOpenAt||d.endAt,tk=()=>{$('gnext').textContent=tgt?Math.max(0,Math.ceil((tgt-srv())/1000))+'s':'–';$('gnl').textContent=d.nextOpenAt?'next question in':'results in'};tk();tickT=setInterval(tk,250);
- if(pend)next(d.settleAt-srv()+300);else next((tgt||srv()+2000)-srv()+150)}
+ if(d.phase==='lobby'){clearInterval(tickT);tickT=0;shown='';show('lobby');$('lrn').textContent=d.round.name;$('lcnt').textContent=d.joined;$('lsub').textContent=d.joined===1?'player waiting':'players waiting';
+  const need=d.min-d.joined;$('lmsg').textContent=need>0?'Waiting for '+need+' more player'+(need>1?'s':'')+' (minimum '+d.min+')':'Ready! Waiting for the host to start.';
+  clearTimeout(lobbyT);lobbyT=setTimeout(fetchState,1800+Math.random()*1400);return}
+ if(d.phase==='ended'){stop();showEnd(d);return}
+ if(d.phase==='question')QC[d.qi]={qi:d.qi,text:d.text,options:d.options,openAt:d.openAt,closeAt:d.closeAt,locked:d.locked,pos:d.pos};
+ if(d.phase==='question'&&d.locked)MY[d.qi]=d.pos,ACK[d.qi]=1;
+ if(d.phase==='gap'&&d.last&&d.last.status!=='pending')RES[d.qi]={last:d.last,total:d.total};
+ if(sched&&!tickT)tickT=setInterval(loop,100);if(sched){clearTimeout(lobbyT);loop()}}
+function task(key,at,fn,doneFn){const c=ctl[key]||(ctl[key]={last:0,busy:false});if(doneFn&&doneFn()){c.done=true;return}if(c.done||c.busy||srv()<at+jit||Date.now()-c.last<700)return;c.last=Date.now();c.busy=true;Promise.resolve().then(fn).catch(()=>{}).then(()=>{c.busy=false})}
+function loop(){if(!sched||!R||gone)return;const s=sched,t=srv(),cy=s.T+s.gap;
+ if(t>=s.endAt+300)task('end',0,fetchState);
+ if(Date.now()-lastPoll>9000+jit*6&&t<s.endAt)fetchState().catch(()=>{});          // slow heartbeat: notices an early end, a cancel or a DQ by the host
+ if(t<s.goAt){showCount(s,t);task('q0',s.goAt-1900,fetchState,()=>!!QC[0]);return}
+ const idx=Math.floor((t-s.goAt)/cy);
+ if(idx>=s.n){showGap(s,s.n-1,t);return}
+ const within=t-s.goAt-idx*cy;
+ if(idx+1<s.n)task('q'+(idx+1),s.goAt+(idx+1)*cy-1900,fetchState,()=>!!QC[idx+1]);
+ if(within<s.T){if(QC[idx])showQ(s,idx,t);else{if(shown!=='load'+idx){shown='load'+idx;show('load')}task('now'+idx,0,fetchState,()=>!!QC[idx])}}
+ else{showGap(s,idx,t);task('r'+idx,s.goAt+idx*cy+s.T+s.grace+250,fetchState,()=>!!RES[idx])}}
+function showCount(s,t){if(shown!=='count'){shown='count';show('count');$('cinfo').textContent=R.name+' · '+s.n+' questions · '+(s.T/1000)+'s each'}$('ccnt').textContent=Math.max(0,Math.ceil((s.goAt-t)/1000))}
+function showQ(s,idx,t){const q=QC[idx],cy=s.T+s.gap,open=s.goAt+idx*cy,close=open+s.T;
+ if(shown!=='q'+idx){shown='q'+idx;show('q');$('qn').textContent='Question '+(idx+1)+' of '+s.n;$('qtx').textContent=q.text;$('qmsg').textContent='';
+  $('qop').innerHTML=q.options.map((o,i)=>'<button class="op o'+i+'" data-i="'+i+'"><i>'+SH[i]+'</i><span>'+esc(o)+'</span></button>').join('');paintSel(idx)}
+ const left=close-t;$('qt').textContent=Math.max(0,Math.ceil(left/1000));$('qt').classList.toggle('low',left<=5000);$('qb').style.transform='scaleX('+Math.max(0,Math.min(1,left/s.T))+')';
+ if(left<=0&&MY[idx]==null)$('qmsg').textContent="Time's up — no answer recorded.";}
+function paintSel(idx){const on=MY[idx]!=null;$('qop').classList.toggle('lk',on);[...$('qop').children].forEach(b=>{b.classList.toggle('sel',on&&+b.dataset.i===MY[idx]);b.disabled=on});
+ if(on)$('qmsg').textContent=ACK[idx]?'Answer locked ✓ — wait for the next question':'Sending your answer…'}
+$('qop').onclick=e=>{const b=e.target.closest('.op');if(!b||!sched)return;const s=sched,idx=+(shown.slice(1)),cy=s.T+s.gap;if(!(idx>=0)||MY[idx]!=null)return;
+ if(srv()>=s.goAt+idx*cy+s.T)return;MY[idx]=+b.dataset.i;paintSel(idx);if(navigator.vibrate)navigator.vibrate(25);send(idx,MY[idx])};
+async function send(idx,pos){const s=sched,cy=s.T+s.gap,deadline=s.goAt+idx*cy+s.T+1700;
+ for(let k=0;k<10;k++){let r;
+  try{r=await api({a:'answer',e:E,rid:R.rid,pid:S.pid,rtok:R.rtok,qi:idx,pos})}catch(e){if(srv()>deadline)break;await sleep(450);continue}
+  if(r.ok){ACK[idx]=1;if(shown==='q'+idx)paintSel(idx);return}
+  if(r.code==='DQ'){fetchState();return}
+  if(shown==='q'+idx)$('qmsg').textContent=(r.code==='TOO_LATE'||r.code==='NOT_OPEN')?"Time's up — that answer was too late.":r.error;ACK[idx]=1;return}
+ if(shown==='q'+idx)$('qmsg').textContent='Could not send your answer. Check your signal.'}
+function showGap(s,idx,t){const cy=s.T+s.gap,res=RES[idx],tgtN=idx+1<s.n?s.goAt+(idx+1)*cy:s.endAt;
+ const want=res?'G'+idx:'g'+idx;
+ if(shown!==want){const pend=!res;shown=want;show('gap');
+  const l=res?res.last:{status:'pending',points:0},ok=l.status==='correct';
+  $('gic').textContent=pend?'⏳':ok?'✅':l.status==='wrong'?'❌':'⌛';$('gh').textContent=pend?'Scoring…':ok?'Correct!':l.status==='wrong'?'Not quite':'No answer';
+  $('gpts').textContent=pend?'':ok?'+'+l.points+' points':'0 points';$('s-gap').className='card res '+(ok?'good':l.status==='wrong'?'bad':'');$('gtot').textContent=res?res.total:'…';$('gnl').textContent=idx+1<s.n?'next question in':'results in'}
+ $('gnext').textContent=Math.max(0,Math.ceil((tgtN-t)/1000))+'s'}
 function showEnd(d){show('end');const r=d.result;$('epts').textContent=r.points;$('ecor').textContent=r.correct+'/'+r.n;$('erk').textContent=r.roundRank?'#'+r.roundRank:'–';
  $('eh').textContent=r.roundRank===1?'You won the round! 🏆':'Round complete';
  $('eov').textContent=r.overallRank?'Tournament rank: #'+r.overallRank+' of '+r.overallSize+' ('+r.overallPoints+' pts)':'';
- $('erv').innerHTML=r.review.map(v=>{const L='ABCD',mine=v.pos>=0?L[v.pos]+'. '+v.options[v.pos]:'No answer';return'<div class="rv"><div class="a">'+(v.qi+1)+'. '+esc(v.text)+'</div><div class="'+(v.status==='correct'?'y':'n')+'">Your answer: '+esc(mine)+(v.points?' (+'+v.points+')':'')+'</div>'+(v.status==='correct'?'':'<div class="y">Correct: '+L[v.correctPos]+'. '+esc(v.options[v.correctPos])+'</div>')+'</div>'}).join('')}
+ $('erv').innerHTML=r.review.map(v=>{const mine=v.pos>=0?L[v.pos]+'. '+v.options[v.pos]:'No answer';return'<div class="rv"><div class="a">'+(v.qi+1)+'. '+esc(v.text)+'</div><div class="'+(v.status==='correct'?'y':'n')+'">Your answer: '+esc(mine)+(v.points?' (+'+v.points+')':'')+'</div>'+(v.status==='correct'?'':'<div class="y">Correct: '+L[v.correctPos]+'. '+esc(v.options[v.correctPos])+'</div>')+'</div>'}).join('')}
 $('eback').onclick=()=>{R=null;verify(true)};
-addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&!gone)poll()});
+/* ---- leaving the page during the running quiz = disqualified (the server decides; this only reports) ---- */
+function inGame(){return R&&sched&&!gone&&S.tabDq&&srv()>=sched.goAt&&srv()<=sched.endAt+3000}
+function report(ms){try{fetch(API,{method:'POST',body:JSON.stringify({a:'violation',e:E,rid:R.rid,pid:S.pid,rtok:R.rtok,ms}),keepalive:true}).catch(()=>{})}catch(e){}}
+function left(){if(hiddenAt||!inGame())return;hiddenAt=Date.now();report(0)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)left();else if(hiddenAt){const ms=Date.now()-hiddenAt;hiddenAt=0;if(R&&!gone){report(ms);setTimeout(()=>{fetchState().catch(()=>{})},500)}}});
+addEventListener('pagehide',left);
 </script></body></html>

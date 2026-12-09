@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ByBet Quiz · Station 2 start (staff)</title><link rel="icon" href="logo.webp">
+<script src="quiz-config.js"></script>
+<style>
+:root{--g0:#041f10;--g1:#0b4d2a;--g2:#17803f;--gold:#ffd23f;--ink:#06240f;--mut:#456;--bad:#c62828}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;color:#fff;padding:16px;background:radial-gradient(circle at 8% 0,#2fd16a55,transparent 40%),linear-gradient(165deg,var(--g0),var(--g1) 70%,#0a5b2e);background-attachment:fixed}
+.w{max-width:1100px;margin:0 auto}.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}.lo{width:110px;height:auto}
+h1{margin:0;font-size:26px;color:var(--gold)}.sub{font-size:14px;opacity:.92}
+.pill{margin-left:auto;border:2px solid var(--gold);color:var(--gold);border-radius:99px;padding:6px 16px;font-weight:800;font-size:14px}
+.g3{display:grid;grid-template-columns:340px 1fr 300px;gap:16px}@media(max-width:980px){.g3{grid-template-columns:1fr}}
+.card{background:#fff;color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 8px 24px #0005}
+.card h3{margin:0 0 8px;font-size:19px}
+label{font-weight:700;font-size:14px;display:block}input{width:100%;padding:12px;margin:4px 0 10px;border:2px solid #17803f55;border-radius:10px;font:inherit;font-size:16px;color:var(--ink)}
+button,.bb{font:800 16px "Trebuchet MS",Arial,sans-serif;border:0;border-radius:12px;padding:12px 16px;min-height:46px;cursor:pointer;background:#e8f3ec;color:var(--ink);text-decoration:none;display:block;text-align:center}
+button:disabled{opacity:.5;cursor:not-allowed}.go{color:#fff;background:linear-gradient(#ffd54a,#ff8a00);text-shadow:0 1px 0 #b45309;box-shadow:0 4px 0 #b45309}.gr{color:#fff;background:#17803f}.rd2{color:#fff;background:var(--bad)}
+.err{background:#fdecea;color:#8a1c14;border-left:5px solid var(--bad);border-radius:8px;padding:10px 12px;margin:0 0 10px}.err:empty{display:none}
+.s1{background:#eaf7ee;border-radius:14px;padding:14px;margin:12px 0}.s1 b{display:block;font-size:48px;line-height:1.05;color:var(--g2)}.s1 small{color:var(--mut)}
+.bad{background:#fdecea;color:#8a1c14;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:6px}
+.rd{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #17803f22}.rd:last-child{border:0}.rd>div:first-child{flex:1}.rd small{display:block;color:var(--mut);font-weight:400}.rd button{width:190px}
+.live{background:#fff3cf;color:#6b4a00;border-radius:14px;padding:12px;margin-top:12px}
+.rule{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #17803f22;font-size:15px}.rule:last-child{border:0}
+.on{color:var(--g2);font-weight:800}.off{color:#888;font-weight:800}
+.lk{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+</style></head><body><div class="w">
+<div class="top"><img class="lo" src="logo.webp" alt="ByBet"><div><h1>Station 2 · Start the Quiz</h1><div class="sub" id="sub">Staff only</div></div><div class="pill" id="who" hidden></div></div>
+
+<div class="card" id="login" style="max-width:440px;margin:30px auto"><div id="lerr" class="err" role="alert"></div>
+ <label for="ev">Event code</label><input id="ev" autocapitalize="characters" autocomplete="off">
+ <label for="pin">Station PIN</label><input id="pin" type="password" autocomplete="off">
+ <label for="stf">Your name</label><input id="stf" autocomplete="off" placeholder="So we know who started the round">
+ <button class="go" id="lgo" style="width:100%">Sign in</button></div>
+
+<div id="app" hidden><div id="aerr" class="err" role="alert"></div><div class="g3">
+ <div class="card"><h3>Station 1 (from your sheet)</h3>
+  <div class="s1"><small>Spin the Wheel + Physical Game Tracker</small><b id="s1n">…</b><div>players finished Station 1</div><small id="s1d"></small></div><div id="s1e" class="bad" hidden></div>
+  <div class="lk"><a class="bb gr" id="ltv" target="_blank" rel="noopener">Open TV screen (QR + live podium)</a><a class="bb" id="lbd" target="_blank" rel="noopener">Open leaderboard only</a></div></div>
+ <div class="card"><h3>Rounds</h3><div id="rl"></div><div class="live" id="lv" hidden></div></div>
+ <div class="card"><h3>Rules</h3><div id="ru"></div><div style="font-size:13px;color:var(--mut);margin-top:10px">Ranks are always unique: no ties. Change rules in ByBet Admin.</div><button id="out" style="margin-top:14px;width:100%">Sign out</button></div>
+</div></div></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const API=window.QUIZ_API,Q=new URLSearchParams(location.search);let E=(Q.get('e')||'').toUpperCase(),PIN='',STAFF='',off=0,T1=0,T2=0,busy=false;
+$('ev').value=E;try{const s=JSON.parse(sessionStorage.getItem('qzst')||'null');if(s&&(!E||s.e===E)){E=s.e;PIN=s.pin;STAFF=s.staff;$('ev').value=E;login(true)}}catch(e){}
+const call=(a,d)=>fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,e:E,pin:PIN,staff:STAFF},d||{}))}).then(r=>r.json());
+$('lgo').onclick=()=>{E=$('ev').value.trim().toUpperCase();PIN=$('pin').value;STAFF=$('stf').value.trim();login(false)};$('pin').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
+async function login(silent){if(!API){$('lerr').textContent='The quiz is not set up yet (bybet/quiz-config.js is empty).';return}
+ try{const r=await call('st_check');if(!r.ok){if(!silent)$('lerr').textContent=r.error;sessionStorage.removeItem('qzst');return}
+  sessionStorage.setItem('qzst',JSON.stringify({e:E,pin:PIN,staff:STAFF}));$('login').hidden=true;$('app').hidden=false;$('sub').textContent=r.t.name+(r.t.location?' · '+r.t.location:'');$('who').hidden=false;$('who').textContent='Signed in as '+(STAFF||'staff');
+  const b=location.href.replace(/[^\/]*$/,'');$('ltv').href=b+'quiz-host.html?e='+encodeURIComponent(E);$('lbd').href=b+'quiz-leaderboard.html?e='+encodeURIComponent(E);
+  loadS1();loadR();T1=setInterval(loadR,3000);T2=setInterval(loadS1,10000)}
+ catch(e){$('lerr').textContent='Could not reach the server. Check the internet.'}}
+$('out').onclick=()=>{sessionStorage.removeItem('qzst');location.reload()};
+async function loadS1(){try{const r=await call('st_s1');if(!r.ok)return;$('s1n').textContent=r.total;$('s1d').textContent='Wheel '+r.wheel+' · Game tracker '+r.tracker+(r.keys.length?' · event: '+r.keys.join(', '):' · all events');
+ $('s1e').hidden=!r.err;$('s1e').textContent=r.err||''}catch(e){}}
+async function loadR(){try{const r=await call('st_rounds');if(!r.ok){$('aerr').textContent=r.error;return}$('aerr').textContent='';off=r.now-Date.now();draw(r)}catch(e){$('aerr').textContent='Connection problem. Trying again…'}}
+function draw(r){const run=r.rounds.find(x=>x.status==='running');
+ $('rl').innerHTML=r.rounds.length?r.rounds.map(x=>{const lab={open:'Open',running:'Running',ended:'Finished'}[x.status]||x.status,can=x.status==='open'&&x.joined>=x.min&&!run;
+  return'<div class="rd"><div><b style="font-size:18px">'+esc(x.name)+'</b><small>'+x.joined+' joined · '+x.n+' questions · '+x.timeSec+'s each · '+lab+(x.status==='open'&&x.joined<x.min?' · needs '+(x.min-x.joined)+' more':'')+'</small></div>'+(x.status==='open'?'<button class="go" data-s="'+esc(x.rid)+'" '+(can?'':'disabled')+'>START ROUND</button>':'')+'</div>'}).join(''):'<div style="color:var(--mut)">No rounds yet. Ask the admin to create them.</div>';
+ const lv=$('lv');lv.hidden=!run;if(run){const n=Date.now()+off,q=run.qi>=0?run.qi+1:0;lv.innerHTML='<b>'+esc(run.name)+' is running</b> · '+(n<run.goAt?'starting…':'question '+q+' of '+run.n+' · '+run.answered+' of '+run.joined+' answered')+'<button class="rd2" data-e="'+esc(run.rid)+'" style="margin-top:10px;width:170px">End round now</button>'}
+ const c=r.cfg;$('ru').innerHTML=[['Leaving the quiz page = disqualified',c.tabDq],['Own question order per player',c.perPlayerOrder],['Own answer order per player',c.shuffleOptions],['Speed bonus',c.speedBonus]].map(x=>'<div class="rule"><span>'+x[0]+'</span><span class="'+(x[1]?'on':'off')+'">'+(x[1]?'ON':'OFF')+'</span></div>').join('')}
+$('app').onclick=async e=>{const s=e.target.closest('[data-s]'),en=e.target.closest('[data-e]');if(busy||!(s||en))return;
+ if(s&&!confirm('Start this round now? Players who have not joined yet will wait for the next round.'))return;if(en&&!confirm('End the running round now? Scores so far are kept.'))return;
+ busy=true;try{const r=await call(s?'st_start':'st_end',{rid:(s||en).dataset.s||(s||en).dataset.e});if(!r.ok)alert(r.error);loadR()}catch(x){alert('Connection problem. Try again.')}busy=false};
+</script></body></html>

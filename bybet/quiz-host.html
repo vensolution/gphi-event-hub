@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ByBet Quiz · TV Screen</title><link rel="icon" href="logo.webp">
+<script src="quiz-config.js"></script><script src="quiz-qr.js"></script>
+<style>
+:root{--g0:#041f10;--g1:#0b4d2a;--g2:#17803f;--gold:#ffd23f;--ink:#06240f;--r:#e21b3c;--b:#1368ce;--y:#e0a100;--gr:#26890c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;color:#fff;overflow:hidden;display:flex;flex-direction:column;padding:2vmin 2.6vmin;gap:1.4vmin;
+background:radial-gradient(circle at 10% 0,#2fd16a50,transparent 38%),radial-gradient(circle at 100% 100%,#ffd23f2a,transparent 36%),linear-gradient(165deg,var(--g0),var(--g1) 70%,#0a5b2e)}
+body::before,body::after{content:"";position:fixed;z-index:0;pointer-events:none;width:30vmin;height:30vmin;opacity:.09;border:2.4vmin solid #fff}
+body::before{left:-6vmin;bottom:8vmin;border-radius:50%;animation:fl 14s ease-in-out infinite}
+body::after{right:-4vmin;top:14vmin;transform:rotate(20deg);border-radius:4vmin;animation:fl 18s ease-in-out infinite reverse}
+@keyframes fl{50%{transform:translateY(-6vmin) rotate(25deg)}}
+header,main,footer{position:relative;z-index:1}
+header{display:flex;align-items:center;gap:2vmin;flex:none}.logo{height:8vmin;width:auto}
+.tt{flex:1;min-width:0}.tt h1{margin:0;font-size:clamp(20px,5vmin,70px);line-height:1.05;color:var(--gold);text-shadow:0 .35vmin 0 #06301a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt div{font-size:clamp(13px,2.4vmin,34px);opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{flex:none;display:flex;align-items:center;gap:1vmin;border-radius:99px;padding:.8vmin 2.2vmin;font-size:clamp(14px,2.8vmin,40px);font-weight:800;background:#ffffff18;border:.3vmin solid #ffffff40}
+.pill i{width:1.8vmin;height:1.8vmin;border-radius:50%;background:#9aa;display:inline-block}.pill.live{border-color:var(--gold);color:var(--gold)}.pill.live i{background:var(--gold);animation:pl 1.2s infinite}
+@keyframes pl{50%{opacity:.25;transform:scale(.7)}}
+main{flex:1;min-height:0;display:flex}
+.view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4vmin;animation:in .5s}
+@keyframes in{from{opacity:0;transform:scale(.97)}}
+/* lobby */
+.qrc{background:#fff;border-radius:3vmin;padding:2.4vmin;box-shadow:0 1.4vmin 5vmin #0008;text-align:center;color:var(--ink);flex:none}
+.qrc svg{display:block;width:min(52vmin,38vw);height:min(52vmin,38vw)}
+.qrc b{display:block;font-size:clamp(18px,4.4vmin,60px);margin-top:1.2vmin}.qrc small{display:block;font-size:clamp(11px,1.8vmin,24px);color:#456;word-break:break-all;margin-top:.4vmin}
+.lob{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.6vmin}
+.cnt{font-size:clamp(70px,22vmin,300px);line-height:.9;font-weight:900;color:var(--gold);text-shadow:0 .8vmin 0 #06301a;font-variant-numeric:tabular-nums}
+.cl{font-size:clamp(18px,4.2vmin,60px);font-weight:800}
+.need{font-size:clamp(14px,2.8vmin,40px);background:#00000033;border-radius:2vmin;padding:1vmin 2vmin;display:inline-block;align-self:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:1vmin;max-height:24vmin;overflow:hidden}
+.chip{background:#ffffff1f;border:.25vmin solid #ffffff44;border-radius:99px;padding:.7vmin 2vmin;font-size:clamp(12px,2.6vmin,36px);font-weight:700;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(0)}}
+.steps{display:flex;gap:1.6vmin;flex-wrap:wrap}.steps div{background:#00000033;border-radius:2vmin;padding:1vmin 2vmin;font-size:clamp(12px,2.4vmin,34px)}.steps b{color:var(--gold)}
+/* countdown */
+.big{font-size:clamp(120px,56vmin,800px);line-height:1;font-weight:900;color:var(--gold);text-shadow:0 1.4vmin 0 #06301a;font-variant-numeric:tabular-nums;animation:bump 1s infinite}
+@keyframes bump{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+.cap{font-size:clamp(20px,5vmin,70px);font-weight:800;text-align:center}
+/* question */
+.qcol{flex:1.1;display:flex;flex-direction:column;align-items:center;gap:2vmin;text-align:center}
+.qn{font-size:clamp(22px,5.4vmin,80px);font-weight:900;color:var(--gold)}
+.ring{position:relative;width:min(44vmin,32vw);height:min(44vmin,32vw)}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}.ring .bg{stroke:#ffffff26}.ring .fg{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:283;transition:stroke-dashoffset .12s linear,stroke .3s}.ring.low .fg{stroke:var(--r)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(50px,20vmin,300px);font-variant-numeric:tabular-nums}.ring.low b{color:#ff8497;animation:bump .5s infinite}
+.look{font-size:clamp(18px,4vmin,56px);font-weight:800}.look span{display:inline-block;animation:wig 1.2s infinite}@keyframes wig{50%{transform:rotate(-12deg) translateY(-.6vmin)}}
+.prog{width:min(60vmin,90%);height:3vmin;border-radius:99px;background:#00000040;overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#35c46b,var(--gold));transition:width .4s;border-radius:99px}
+.ans{font-size:clamp(14px,3vmin,44px);font-weight:700}
+.side{flex:.8;min-width:0}
+.top h2{margin:0 0 1.2vmin;font-size:clamp(18px,3.6vmin,52px);color:var(--gold)}
+.row{display:flex;align-items:center;gap:1.6vmin;background:#ffffff18;border:.25vmin solid #ffffff2e;border-radius:2vmin;padding:1.1vmin 2vmin;margin-bottom:1.1vmin;animation:in .5s}
+.row .k{flex:none;width:5.6vmin;height:5.6vmin;border-radius:50%;background:#00000050;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,3.2vmin,46px);font-weight:900}
+.row .n{flex:1;min-width:0;font-size:clamp(14px,3.2vmin,46px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .p{font-size:clamp(14px,3.2vmin,46px);font-weight:900;font-variant-numeric:tabular-nums}
+.row.r1{background:linear-gradient(100deg,#ffe27a,#ffc107);color:var(--ink);border-color:#fff8}.row.r2{background:linear-gradient(100deg,#f6fafb,#c4d0d6);color:var(--ink)}.row.r3{background:linear-gradient(100deg,#f5b788,#d9834a);color:var(--ink)}
+.row.r1 .k,.row.r2 .k,.row.r3 .k{background:var(--ink);color:#fff}
+.gapw{width:min(120vmin,94%);display:flex;flex-direction:column;gap:1.2vmin}.gapw .cap{color:var(--gold)}
+.lp{width:100%}.lpw{display:flex;align-items:flex-end;justify-content:center;gap:1.8vmin;height:var(--ph,34vmin)}
+.lc{flex:1;max-width:23vmin;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;transition:opacity .4s}.lc.e{opacity:0}
+.lc .nm{font-size:clamp(13px,2.8vmin,40px);font-weight:900;line-height:1.1;overflow-wrap:anywhere;max-width:100%}.lc .pt{font-size:clamp(11px,2.1vmin,30px);opacity:.92;margin:.3vmin 0 .8vmin;font-variant-numeric:tabular-nums}
+.lc .lped{width:100%;border-radius:1.6vmin 1.6vmin 0 0;display:flex;justify-content:center;padding-top:.8vmin;font-size:clamp(24px,7vmin,100px);font-weight:900;color:var(--ink);transition:height 1.3s cubic-bezier(.2,1,.3,1)}
+.lc.k1 .lped{background:linear-gradient(#ffe27a,#ffb300)}.lc.k2 .lped{background:linear-gradient(#f6fafb,#b9c6cd)}.lc.k3 .lped{background:linear-gradient(#f5b788,#cf7a3f)}
+.lc .cr{height:4vmin;margin-bottom:.4vmin;visibility:hidden}.lc.k1 .cr{visibility:visible;animation:bump 1.4s infinite}
+.lrow{margin-top:1.4vmin}
+/* podium */
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:2.4vmin;height:60vmin;width:100%}
+.pc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:26vmin;text-align:center}
+.pc .nm{font-size:clamp(14px,3.4vmin,50px);font-weight:900;line-height:1.1;margin-bottom:1vmin;overflow-wrap:anywhere}.pc .pt{font-size:clamp(12px,2.6vmin,36px);opacity:.9;margin-bottom:1vmin}
+.pc .ped{width:100%;border-radius:2vmin 2vmin 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:1vmin;font-size:clamp(30px,10vmin,140px);font-weight:900;color:var(--ink);transform-origin:bottom;animation:rise 1.2s cubic-bezier(.2,1,.3,1) both}
+@keyframes rise{from{transform:scaleY(0)}}
+.p1 .ped{height:34vmin;background:linear-gradient(#ffe27a,#ffb300);animation-delay:.9s}.p2 .ped{height:24vmin;background:linear-gradient(#f6fafb,#b9c6cd);animation-delay:.45s}.p3 .ped{height:17vmin;background:linear-gradient(#f5b788,#cf7a3f)}
+.pc .crown{font-size:clamp(30px,8vmin,110px);animation:bump 1.2s infinite}
+.pw{flex:1;display:flex;flex-direction:column;gap:2vmin;align-items:center;min-width:0}.pw .cap{color:var(--gold)}.rest{width:min(80vmin,90%)}
+footer{flex:none;display:flex;justify-content:space-between;gap:2vmin;font-size:clamp(11px,1.8vmin,24px);opacity:.8;padding-right:34vmin}
+.tools{position:fixed;right:1.2vmin;bottom:1.2vmin;z-index:5;display:flex;gap:1vmin}.tools button{border:0;border-radius:99px;padding:1vmin 2vmin;font:700 clamp(12px,1.8vmin,22px) inherit;background:#ffffff22;color:#fff;cursor:pointer;opacity:.7}.tools button:hover{opacity:1}
+.kiosk .tools{display:none}#cf{position:fixed;inset:0;pointer-events:none;z-index:9}
+@media(max-aspect-ratio:1/1){.view{flex-direction:column}.qrc svg{width:46vmin;height:46vmin}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><img class="logo" src="logo.webp" alt="ByBet"><div class="tt"><h1 id="ti">Quiz Tournament</h1><div id="ev"></div></div><div class="pill" id="pill"><i></i><span id="pt">Connecting…</span></div></header>
+<main>
+ <section class="view" id="v-lobby"><div class="qrc"><div id="qr"></div><b>SCAN TO JOIN</b><small id="qurl"></small></div>
+  <div class="lob"><div class="cl" id="lrn">Next round</div><div class="cnt" id="lcnt">0</div><div class="cl" id="lsub">players ready</div><div class="need" id="lneed"></div><div class="chips" id="chips"></div>
+   <div class="steps"><div><b>1</b> Finish Station 1</div><div><b>2</b> Scan the QR</div><div><b>3</b> Type your name or username</div></div></div></section>
+ <section class="view" id="v-count" hidden style="flex-direction:column"><div class="cap" id="cname"></div><div class="big" id="cnum">5</div><div class="cap">Get ready!</div></section>
+ <section class="view" id="v-q" hidden><div class="qcol"><div class="qn" id="qn"></div><div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45"/><circle class="fg" id="rfg" cx="50" cy="50" r="45"/></svg><b id="rnum">0</b></div><div class="look"><span>📱</span> Look at your phone and answer!</div><div class="prog"><i id="pbar"></i></div><div class="ans" id="ans"></div></div>
+  <div class="side top"><h2>Live ranking</h2><div class="lp" id="lpq" style="--ph:30vmin"></div></div></section>
+ <section class="view" id="v-gap" hidden><div class="gapw"><div class="cap" id="gcap">Time's up!</div><div class="lp" id="lpg" style="--ph:40vmin"></div><div class="cap" style="font-size:clamp(16px,3.4vmin,48px);color:#fff" id="gnext"></div></div></section>
+ <section class="view" id="v-end" hidden><div class="pw"><div class="cap" id="ecap">Round complete</div><div class="pod" id="epod"></div><div class="rest top" id="erest"></div></div></section>
+ <section class="view" id="v-final" hidden><div class="pw"><div class="cap" style="font-size:clamp(24px,6vmin,90px)">🏆 FINAL RESULTS 🏆</div><div class="pod" id="fpod"></div><div class="rest top" id="frest"></div></div></section>
+</main>
+<footer><span id="f1">⚠️ Stay on the quiz page on your phone: switching tabs or apps disqualifies you.</span><span id="f2"></span></footer>
+<div class="tools"><button id="snd">🔇 Sound off</button><button id="fs">⛶ Full screen (F)</button></div><canvas id="cf"></canvas>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const Q=new URLSearchParams(location.search),E=(Q.get('e')||'').toUpperCase(),API=window.QUIZ_API;
+if(Q.get('kiosk')==='1')document.body.classList.add('kiosk');
+let H=null,offset=0,bestRtt=1e9,fails=0,view='',lastNames='',lastTop={},lastCount=0,lastSec=-1,confettiDone=false,snd=false,AC=null;
+const srv=()=>Date.now()+offset,VIEWS=['lobby','count','q','gap','end','final'];
+const setView=v=>{if(v===view)return;view=v;VIEWS.forEach(x=>$('v-'+x).hidden=x!==v)};
+/* QR to the player page */
+if(E){const u=new URL('quiz.html',location.href);u.search='?e='+encodeURIComponent(E);try{const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true})}catch(e){}$('qurl').textContent=u.host+u.pathname.replace(/\/[^\/]*$/,'')+'/quiz.html?e='+E}
+/* sound (optional, starts muted because browsers need one click first) */
+function tone(f,d,t,v,when){if(!snd||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+(when||0);o.type=t||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.15,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}
+const sfx={pop:()=>tone(660,.12,'sine',.1),tick:()=>tone(880,.07,'square',.06),go:()=>{tone(523,.15,'triangle');tone(784,.25,'triangle',.15,.12)},buzz:()=>tone(150,.5,'sawtooth',.12),fan:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.15,i*.16))};
+$('snd').onclick=()=>{snd=!snd;if(snd&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){snd=false}}if(snd&&AC&&AC.state==='suspended')AC.resume();$('snd').textContent=snd?'🔊 Sound on':'🔇 Sound off';if(snd)sfx.pop()};
+const fs=()=>{const d=document.documentElement;document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen()};$('fs').onclick=fs;addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')fs()});
+/* polling */
+async function poll(){let wait=1000+Math.random()*250;
+ try{if(!API||!E)throw 0;const t0=Date.now(),r=await fetch(API+'?'+new URLSearchParams({a:'host',e:E}),{cache:'no-store'}).then(x=>x.json()),t1=Date.now();
+  if(!r.ok)throw 0;if(r.now&&t1-t0<bestRtt){bestRtt=t1-t0;offset=r.now-(t0+t1)/2}fails=0;apply(r)}
+ catch(e){fails++;if(fails>2){$('pt').textContent='Reconnecting…';$('pill').className='pill'}wait=2000}
+ setTimeout(poll,wait)}
+function rows(list,n){return(list||[]).slice(0,n).map(x=>'<div class="row r'+(x.rank<=3?x.rank:'x')+'"><div class="k">'+x.rank+'</div><div class="n">'+esc(x.name)+'</div><div class="p">'+x.points+'</div></div>').join('')||'<div class="row"><div class="n" style="opacity:.7">No scores yet</div></div>'}
+function podium(list,id,restId,from){const L=list||[],by={};L.forEach(x=>by[x.rank]=x);
+ const col=(r,cls,crown)=>by[r]?'<div class="pc '+cls+'">'+(crown?'<div class="crown">👑</div>':'')+'<div class="nm">'+esc(by[r].name)+'</div><div class="pt">'+by[r].points+' pts</div><div class="ped">'+r+'</div></div>':'';
+ $(id).innerHTML=col(2,'p2')+col(1,'p1',1)+col(3,'p3');$(restId).innerHTML=(from&&from.length)?rows(from,10):''}
+function apply(h){H=h;$('ti').textContent=h.t.title||'Quiz Tournament';document.title=h.t.name+' · TV';$('ev').textContent=h.t.name+(h.t.location?' · '+h.t.location:'');
+ $('f1').style.visibility=h.tabDq===false?'hidden':'visible';$('f2').textContent=h.counts?h.counts.qualified+' players passed Station 1':'';
+ const st=h.state;$('pill').className='pill'+(st==='question'||st==='countdown'||st==='gap'?' live':'');
+ $('pt').textContent={idle:'WAITING',lobby:'LOBBY',countdown:'STARTING',question:'LIVE',gap:'LIVE',ended:'ROUND OVER',final:'FINAL'}[st]||'';
+ if(st==='lobby'||st==='idle'){setView('lobby');const r=h.round||{},n=r.joined||0;$('lrn').textContent=st==='lobby'?r.name:'Next round starts soon';$('lcnt').textContent=st==='lobby'?n:(h.counts?h.counts.qualified:0);
+  $('lsub').textContent=st==='lobby'?(n===1?'player ready':'players ready'):'players passed Station 1';
+  const need=st==='lobby'?(r.min||3)-n:0;$('lneed').hidden=st!=='lobby';$('lneed').textContent=need>0?'Waiting for '+need+' more player'+(need>1?'s':'')+' (minimum '+(r.min||3)+')':'Ready! The host will start the round.';
+  const nm=(h.names||[]).join('|');if(nm!==lastNames){$('chips').innerHTML=(h.names||[]).map(x=>'<span class="chip">'+esc(x)+'</span>').join('');lastNames=nm;if(n>lastCount)sfx.pop()}lastCount=n}
+ else if(st==='countdown'){setView('count');$('cname').textContent=(h.round.name||'')+' · '+h.round.n+' questions'}
+ else if(st==='question'){if(view!=='q')sfx.go();setView('q');$('qn').textContent='Question '+(h.qi+1)+' of '+h.round.n;const j=h.round.joined||1,a=Math.min(h.answered||0,j);$('ans').textContent=a+' of '+j+' answered';$('pbar').style.width=Math.round(a/j*100)+'%';paintTop($('lpq'),h.top)}
+ else if(st==='gap'){if(view==='q')sfx.buzz();setView('gap');paintTop($('lpg'),h.top);$('gcap').textContent=h.nextOpenAt?"Time's up!":'Last question done!'}
+ else if(st==='ended'){setView('end');if(!$('epod').dataset.k||$('epod').dataset.k!==JSON.stringify(h.roundTop)){$('epod').dataset.k=JSON.stringify(h.roundTop);$('ecap').textContent=(h.round?h.round.name:'Round')+' — top players';podium(h.roundTop,'epod','erest',(h.roundTop||[]).filter(x=>x.rank>3));sfx.fan()}}
+ else if(st==='final'){setView('final');if(!confettiDone){confettiDone=true;podium(h.podium,'fpod','frest',(h.top||[]).filter(x=>x.rank>3));sfx.fan();confetti()}}
+ else setView('lobby')}
+/* live podium: the three pedestals keep their DOM nodes, so a changed score makes them RISE (CSS height transition) */
+function paintTop(el,top){const L=top||[],by={};L.forEach(x=>by[x.rank]=x);
+ if(!el.firstChild){el.innerHTML='<div class="lpw">'+[2,1,3].map(k=>'<div class="lc k'+k+' e"><svg class="cr" width="36" height="26" viewBox="0 0 46 34" aria-hidden="true"><path d="M3 30 L8 8 L18 18 L23 3 L28 18 L38 8 L43 30 Z" fill="#ffd23f"/></svg><div class="nm"></div><div class="pt"></div><div class="lped" style="height:4%">'+k+'</div></div>').join('')+'</div><div class="lrow"></div>'}
+ const max=Math.max(1,by[1]?by[1].points:1),cols=el.querySelectorAll('.lc');
+ [2,1,3].forEach((k,i)=>{const c=cols[i],x=by[k];c.classList.toggle('e',!x);if(!x){c.querySelector('.lped').style.height='4%';return}
+  c.querySelector('.nm').textContent=x.name;c.querySelector('.pt').textContent=x.points+' pts';
+  const base=k===1?100:Math.max(34,Math.min(92,Math.round(x.points/max*100)));c.querySelector('.lped').style.height=(k===1?100:Math.min(base,92))*0.78+'%'});
+ el.querySelector('.lrow').innerHTML=rows(L.filter(x=>x.rank>3),2)}
+/* local 100 ms clock: countdown, ring, "next in" */
+setInterval(()=>{if(!H)return;const t=srv(),st=H.state;
+ if(st==='countdown'){const s=Math.max(0,Math.ceil((H.goAt-t)/1000));$('cnum').textContent=s;if(s!==lastSec){lastSec=s;if(s>0&&s<=5)sfx.tick()}}
+ else if(st==='question'){const total=H.closeAt-H.openAt,left=H.closeAt-t,s=Math.max(0,Math.ceil(left/1000));$('rfg').style.strokeDashoffset=283*(1-Math.max(0,Math.min(1,left/total)));$('rnum').textContent=s;$('ring').classList.toggle('low',left<=5000);if(s!==lastSec){lastSec=s;if(s>0&&s<=5)sfx.tick()}}
+ else if(st==='gap'){const tg=H.nextOpenAt||H.endAt,s=Math.max(0,Math.ceil((tg-t)/1000));$('gnext').textContent=H.nextOpenAt?'Next question in '+s+'…':'Final results in '+s+'…'}},100);
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const cols=['#ffd23f','#35c46b','#e21b3c','#1368ce','#fff'],P=[];for(let i=0;i<160;i++)P.push({x:Math.random()*c.width,y:-Math.random()*c.height,s:6+Math.random()*10,v:2+Math.random()*4,r:Math.random()*6,w:Math.random()*.2-.1,c:cols[i%5]});
+ let f=0;(function d(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.r+=p.w;p.x+=Math.sin(p.r)*1.5;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++f<420)requestAnimationFrame(d);else x.clearRect(0,0,c.width,c.height)})()}
+if(!API||!E){$('pt').textContent='Not set up';$('ev').textContent=!API?'bybet/quiz-config.js is empty':'Add ?e=EVENTCODE to the link'}else poll();
+</script></body></html>

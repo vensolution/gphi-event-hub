@@ -7,8 +7,10 @@
   var host, st = { list: [], code: '', d: null, tab: 'over', poll: 0, busy: false, qf: 'all', pf: 'all', pq: '', editQ: null, editR: null, showRF: false, audit: [] };
   var BASEURL = location.origin + location.pathname.replace(/[^\/]*$/, '');
   var urlPlayer = function (c) { return BASEURL + 'quiz.html?e=' + encodeURIComponent(c); };
+  var urlStart = function (c) { return BASEURL + 'quiz-start.html?e=' + encodeURIComponent(c); };
   var urlStation = function (c) { return BASEURL + 'quiz-station.html?e=' + encodeURIComponent(c); };
   var urlBoard = function (c) { return BASEURL + 'quiz-leaderboard.html?e=' + encodeURIComponent(c); };
+  var urlHost = function (c) { return BASEURL + 'quiz-host.html?e=' + encodeURIComponent(c); };
   var fmtT = function (ms) { return ms ? new Date(ms).toLocaleString('en-PH', { hour12: true }) : ''; };
   var secs = function (ms) { return (ms / 1000).toFixed(1); };
 
@@ -116,7 +118,7 @@
     call('t_list').then(function (r) { if (!r.ok) { host.innerHTML = '<div id="qa-note" class="bn er">' + esc(r.error) + '</div>'; return; } st.list = r.tournaments; st.code = ''; drawList(); });
   }
   function drawList(showForm) {
-    var h = '<div id="qa-note" class="bn" hidden></div><div class="hd"><div><h2>Quiz Tournaments</h2><div class="m">Participants register at Station 1, qualify, scan the QR code and compete in rounds of 3 or more players.</div></div><button class="gr" data-a="new">+ New tournament</button></div>';
+    var h = '<div id="qa-note" class="bn" hidden></div><div class="hd"><div><h2>Quiz Tournaments</h2><div class="m">Players finish Station 1 (staff mark them DONE and stamp the passport), scan the QR on the TV, type their name and compete in rounds of 3 or more players.</div></div><button class="gr" data-a="new">+ New tournament</button></div>';
     h += '<div class="card" id="qa-nf" ' + (showForm ? '' : 'hidden') + '>' + tourForm(null) + '</div>';
     h += '<div class="card">' + (st.list.length ? st.list.map(function (t) {
       return '<div class="it"><div><b>' + esc(t.name) + '</b>' + (t.status === 'finalized' ? '<span class="qa-b qa-fin">Finalized</span>' : '<span class="qa-b qa-open">Open</span>') + '<div class="m">' + esc(t.location) + ' · code <b>' + esc(t.code) + '</b></div><div class="m">' + t.registered + ' registered · ' + t.qualifiedCount + ' qualified · ' + t.rounds + ' rounds</div></div><div class="bt"><button data-a="open" data-c="' + esc(t.code) + '">Open</button></div></div>';
@@ -128,15 +130,16 @@
   function selIn(id, label, v, opts) { return '<div><label>' + label + '</label><select id="' + id + '">' + opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>'; }
   function chk(id, label, on) { return '<label class="qa-chk"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>' + label + '</label>'; }
   function tourForm(t) {
-    var c = t ? st.d.cfg : { title: 'Quiz Tournament', qualGame: '', showUsername: true, maskNames: false, maxRoundsPerPlayer: 1, d: { questions: 10, timeSec: 20, gapSec: 5, prepSec: 5, basePoints: 100, speedBonus: true, speedBonusMax: 50, difficulty: 'mixed', shuffleQuestions: true, shuffleOptions: true, minPlayers: 3, maxPlayers: 50 } };
+    var c = t ? st.d.cfg : { title: 'Quiz Tournament', qualGame: 'Station 1', showUsername: true, maskNames: false, tabDq: true, maxRoundsPerPlayer: 1, d: { questions: 10, timeSec: 20, gapSec: 5, prepSec: 5, basePoints: 100, speedBonus: true, speedBonusMax: 50, difficulty: 'mixed', shuffleQuestions: true, shuffleOptions: true, perPlayerOrder: true, minPlayers: 3, maxPlayers: 50 } };
     var x = t || { name: '', location: '', startAt: '', endAt: '' }, d = c.d;
     return '<h3>' + (t ? 'Tournament settings' : 'New tournament') + '</h3><div class="qa-g">' +
       '<div><label>Event name</label><input id="tf-name" value="' + esc(x.name) + '"></div><div><label>Event location</label><input id="tf-loc" value="' + esc(x.location) + '"></div>' +
       '<div><label>Tournament title (shown on screens)</label><input id="tf-title" value="' + esc(c.title) + '"></div>' +
       '<div><label>Schedule start (display only)</label><input id="tf-st" type="datetime-local" value="' + esc(x.startAt) + '"></div><div><label>Schedule end (display only)</label><input id="tf-en" type="datetime-local" value="' + esc(x.endAt) + '"></div>' +
       (t ? '' : '<div><label>Event code (auto if empty)</label><input id="tf-code" placeholder="e.g. BYBET-DEC"></div><div><label>Station PIN (6+ characters)</label><input id="tf-pin" type="text" autocomplete="off"></div>') +
-      '<div class="w2"><label>Registration game at Station 1 (shown to staff)</label><input id="tf-game" value="' + esc(c.qualGame) + '" placeholder="e.g. Spin the Wheel"></div>' +
-      numIn('tf-mr', 'Max rounds per player', c.maxRoundsPerPlayer, 1, 20) + '<div>' + chk('tf-su', 'Show ByBet username on the leaderboard', c.showUsername) + chk('tf-mn', 'Shorten names (Juan D.) on the leaderboard', c.maskNames) + '</div></div>' +
+      '<div class="w2"><label>Station 1 game (shown to staff)</label><input id="tf-game" value="' + esc(c.qualGame) + '" placeholder="e.g. Spin the Wheel or Physical Game Tracker"></div>' +
+      '<div class="w2"><label>Station 1 event name(s) in your Spin the Wheel / Game Tracker sheet</label><input id="tf-s1" value="' + esc(c.s1Keys || '') + '" placeholder="e.g. brgy-73-caloocan-city-street-party (comma for more; empty = any event)"><button type="button" class="bb g" data-a="s1find" style="margin-top:6px">Find event names in the sheet</button><div id="tf-s1l" style="margin-top:6px"></div></div>' +
+      numIn('tf-mr', 'Max rounds per player', c.maxRoundsPerPlayer, 1, 20) + '<div>' + chk('tf-su', 'Show ByBet username on the leaderboard', c.showUsername) + chk('tf-mn', 'Shorten names (Juan D.) on the leaderboard', c.maskNames) + chk('tf-td', 'Disqualify players who leave the quiz page (switch tab or app)', c.tabDq !== false) + '</div></div>' +
       '<h3 style="margin-top:16px">Default settings for new rounds</h3>' + roundFields('tf', d) +
       '<div style="margin-top:14px"><button class="gr" data-a="' + (t ? 'tsave' : 'tcreate') + '">' + (t ? 'Save settings' : 'Create tournament') + '</button> <button class="g" data-a="' + (t ? 'tcancel' : 'ncancel') + '">Cancel</button></div>';
   }
@@ -144,15 +147,15 @@
     return '<div class="qa-g">' + numIn(p + '-q', 'Questions per round', d.questions, 1, 30) + numIn(p + '-t', 'Seconds per question', d.timeSec, 5, 120) + numIn(p + '-gap', 'Seconds between questions', d.gapSec, 3, 20) + numIn(p + '-prep', 'Get-ready countdown (s)', d.prepSec, 3, 30) +
       numIn(p + '-bp', 'Points per correct answer', d.basePoints, 1, 1000) + numIn(p + '-bm', 'Max speed bonus', d.speedBonusMax, 0, 1000) + selIn(p + '-df', 'Difficulty', d.difficulty, ['mixed', 'easy', 'medium', 'hard']) +
       numIn(p + '-min', 'Minimum players (never below 3)', d.minPlayers, 3, 200) + numIn(p + '-max', 'Maximum players', d.maxPlayers, 3, 200) +
-      '<div>' + chk(p + '-sb', 'Speed bonus', d.speedBonus) + chk(p + '-sq', 'Randomize question order', d.shuffleQuestions) + chk(p + '-so', 'Randomize answer options', d.shuffleOptions) + '</div></div>';
+      '<div>' + chk(p + '-sb', 'Speed bonus', d.speedBonus) + chk(p + '-sq', 'Randomize which questions are picked', d.shuffleQuestions) + chk(p + '-pp', 'Different question ORDER for every player (anti-copy)', d.perPlayerOrder !== false) + chk(p + '-so', 'Randomize answer options', d.shuffleOptions) + '</div></div>';
   }
   function readRound(p) {
     var n = function (i) { return Number($(p + '-' + i).value); }, c = function (i) { return $(p + '-' + i).checked; };
-    return { questions: n('q'), timeSec: n('t'), gapSec: n('gap'), prepSec: n('prep'), basePoints: n('bp'), speedBonusMax: n('bm'), difficulty: $(p + '-df').value, minPlayers: n('min'), maxPlayers: n('max'), speedBonus: c('sb'), shuffleQuestions: c('sq'), shuffleOptions: c('so') };
+    return { questions: n('q'), timeSec: n('t'), gapSec: n('gap'), prepSec: n('prep'), basePoints: n('bp'), speedBonusMax: n('bm'), difficulty: $(p + '-df').value, minPlayers: n('min'), maxPlayers: n('max'), speedBonus: c('sb'), shuffleQuestions: c('sq'), shuffleOptions: c('so'), perPlayerOrder: c('pp') };
   }
   function readTour() {
     return { name: $('tf-name').value.trim(), location: $('tf-loc').value.trim(), startAt: $('tf-st').value, endAt: $('tf-en').value,
-      cfg: { title: $('tf-title').value.trim(), qualGame: $('tf-game').value.trim(), showUsername: $('tf-su').checked, maskNames: $('tf-mn').checked, maxRoundsPerPlayer: Number($('tf-mr').value), d: readRound('tf') } };
+      cfg: { title: $('tf-title').value.trim(), qualGame: $('tf-game').value.trim(), s1Keys: $('tf-s1').value.trim(), showUsername: $('tf-su').checked, maskNames: $('tf-mn').checked, tabDq: $('tf-td').checked, maxRoundsPerPlayer: Number($('tf-mr').value), d: readRound('tf') } };
   }
 
   /* ---------- tournament detail ---------- */
@@ -198,8 +201,8 @@
   function overHtml() {
     var d = st.d, c = d.t.code, fin = d.t.status === 'finalized', pu = urlPlayer(c), h = '';
     h += '<div class="qa-k" id="qa-kpi">' + kpiHtml() + '</div>';
-    h += '<div class="card"><h3>Player QR code</h3><div class="qa-qr"><div>' + qrSvg(pu, 5) + '</div><div style="flex:1;min-width:220px"><div class="m">Participants scan this with their phone. They sign in with their ByBet username and Participant ID, and the server checks they are registered and qualified.</div><div style="margin:10px 0" class="bt"><button data-a="qrpng">Download QR (PNG)</button><button class="g" data-a="qrfull">Show full screen</button><button class="g" data-copy="' + esc(pu) + '">Copy link</button></div><div class="lk">' + esc(pu) + '</div></div></div></div>';
-    h += '<div class="card"><h3>Links</h3>' + linkRow('Public leaderboard (LED wall)', urlBoard(c), '<a class="bb g" href="' + esc(urlBoard(c)) + '&kiosk=1" target="_blank" rel="noopener">Kiosk</a>') + linkRow('Station 1 (staff)', urlStation(c)) + linkRow('Player page', pu) + '<div class="m" style="margin-top:8px">Station staff sign in with the event code and the Station PIN. They cannot open this admin page.</div></div>';
+    h += '<div class="card"><h3>Player QR code</h3><div class="qa-qr"><div>' + qrSvg(pu, 5) + '</div><div style="flex:1;min-width:220px"><div class="m">Show this QR on the TV (the TV / LED screen link does it for you). Players scan it and type their name or ByBet username. The server lets them in only if Station 1 marked them DONE; otherwise it sends them back to Station 1.</div><div style="margin:10px 0" class="bt"><button data-a="qrpng">Download QR (PNG)</button><button class="g" data-a="qrfull">Show full screen</button><button class="g" data-copy="' + esc(pu) + '">Copy link</button></div><div class="lk">' + esc(pu) + '</div></div></div></div>';
+    h += '<div class="card"><h3>Links</h3>' + linkRow('TV / LED screen (QR + live quiz)', urlHost(c), '<a class="bb g" href="' + esc(urlHost(c)) + '&kiosk=1" target="_blank" rel="noopener">Kiosk</a>') + linkRow('Leaderboard only (LED wall)', urlBoard(c), '<a class="bb g" href="' + esc(urlBoard(c)) + '&kiosk=1" target="_blank" rel="noopener">Kiosk</a>') + linkRow('Station 2 staff: START the quiz (PIN)', urlStart(c)) + linkRow('Station 1 manual override (PIN)', urlStation(c)) + linkRow('Player page', pu) + '<div class="m" style="margin-top:8px">Station staff sign in with the event code and the Station PIN. They cannot open this admin page.</div></div>';
     h += '<div class="card"><h3>Tournament</h3><div class="m">' + esc(d.t.location) + ' · event code <b>' + esc(c) + '</b>' + (d.t.startAt ? ' · ' + esc(d.t.startAt.replace('T', ' ')) + ' → ' + esc((d.t.endAt || '').replace('T', ' ')) : '') + '</div><div class="bt" style="margin-top:10px"><button class="g" data-a="edit" ' + (fin ? 'disabled' : '') + '>Edit settings</button><button class="g" data-a="pin" ' + (fin ? 'disabled' : '') + '>Reset Station PIN</button><button class="g" data-a="expb">Export results (CSV)</button><button class="g" data-a="expp">Export participants (CSV)</button></div><div id="qa-ef" hidden style="margin-top:14px"></div></div>';
     h += '<div class="card"><h3>' + (fin ? 'Final results' : 'Finalize tournament') + '</h3>' + (fin
       ? '<div class="m">Finalized ' + fmtT(d.t.finalizedAt) + '. Results are locked. Open the public leaderboard to show the Champion, 2nd and 3rd place.</div><div class="bt" style="margin-top:10px"><a class="bb gr" style="background:var(--ok)" target="_blank" rel="noopener" href="' + esc(urlBoard(c)) + '">Show final results screen</a><button class="g dg" data-a="reopen">Reopen (needs a reason)</button></div>'
@@ -258,7 +261,7 @@
     if (!d.rounds.length) return h + '<div class="card m">No rounds yet. Create a round, then let players scan the QR code and join it.</div>';
     h += d.rounds.slice().reverse().map(function (r) {
       var l = lab[r.status] || lab.ended, need = Math.max(3, r.cfg.minPlayers), valid = r.players.filter(function (p) { return p.qualified && !p.dq; }).length, c = r.cfg;
-      var h2 = '<div class="qa-rc"><h4>' + esc(r.name) + '<span class="qa-b ' + l[1] + '">' + l[0] + '</span></h4><div class="m">' + r.n + ' questions · ' + c.timeSec + 's each · ' + c.basePoints + ' pts' + (c.speedBonus ? ' + up to ' + c.speedBonusMax + ' speed bonus' : '') + ' · ' + c.difficulty + (c.shuffleQuestions ? ' · shuffled questions' : '') + (c.shuffleOptions ? ' · shuffled options' : '') + '</div>';
+      var h2 = '<div class="qa-rc"><h4>' + esc(r.name) + '<span class="qa-b ' + l[1] + '">' + l[0] + '</span></h4><div class="m">' + r.n + ' questions · ' + c.timeSec + 's each · ' + c.basePoints + ' pts' + (c.speedBonus ? ' + up to ' + c.speedBonusMax + ' speed bonus' : '') + ' · ' + c.difficulty + (c.perPlayerOrder !== false ? ' · own question order per player' : '') + (c.shuffleOptions ? ' · shuffled options' : '') + '</div>';
       h2 += '<div style="margin-top:6px"><b>' + r.joined + '</b> player' + (r.joined === 1 ? '' : 's') + ' joined' + (r.status === 'open' ? (valid < need ? ' — <span style="color:var(--er)">needs ' + (need - valid) + ' more to start (minimum ' + need + ')</span>' : ' — <span style="color:var(--ok)">ready to start</span>') : '') + '</div>';
       if (r.players.length) h2 += '<div class="stk">' + r.players.map(function (p) { return '<span' + (p.dq ? ' class="low"' : '') + '>' + esc(p.name) + (r.status !== 'open' ? ' · ' + p.points : '') + '</span>'; }).join('') + '</div>';
       if (r.status === 'running') {
@@ -308,6 +311,8 @@
     else if (a === 'back') { st.code = ''; st.d = null; loadList(); }
     else if (a === 'reload') loadTour();
     else if (a === 'tab') { st.tab = b.dataset.t; st.editQ = null; st.showRF = false; drawTour(); }
+    else if (a === 's1find') { var box = $('tf-s1l'); box.textContent = 'Reading the sheet…'; call('s1_events', { e: (st.d && st.d.t && st.d.t.code) || '' }).then(function (r) { if (!r.ok) { box.textContent = r.error; return; } box.innerHTML = r.events.length ? r.events.map(function (x) { return '<button type="button" class="bb g" data-a="s1pick" data-k="' + esc(x.key) + '" style="margin:2px 4px 2px 0">' + esc(x.key) + ' (' + x.count + ')</button>'; }).join('') : 'No event names found.'; }); }
+    else if (a === 's1pick') { var inp = $('tf-s1'), k2 = b.dataset.k, cur = inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (cur.indexOf(k2) < 0) cur.push(k2); inp.value = cur.join(', '); }
     else if (a === 'qrpng') qrPng(urlPlayer(d.t.code), d.t.code + '_QUIZ_QR');
     else if (a === 'qrfull') fullQr(urlPlayer(d.t.code), 'Scan to join the Quiz Tournament');
     else if (a === 'edit') { var f = $('qa-ef'); f.hidden = false; f.innerHTML = tourForm(d.t); }

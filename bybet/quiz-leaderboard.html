@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ByBet Quiz Leaderboard</title><link rel="icon" href="logo.webp">
-<script src="quiz-config.js"></script>
+<script src="quiz-config.js"></script><script src="quiz-qr.js"></script>
 <style>
 :root{--g0:#041f10;--g1:#0b4d2a;--g2:#17803f;--gold:#ffd23f;--silver:#e3eaee;--bronze:#e6965a;--ink:#06240f}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -40,8 +40,9 @@ footer{flex:none;padding-right:16vmin;display:flex;justify-content:space-between
 .kiosk #fs{display:none}
 @media(prefers-reduced-motion:reduce){.row{transition:none}.pill i,.bump{animation:none}}
 @media(max-width:640px){body{padding:10px}.logo{height:40px}.tick{display:none}}
+#jq{flex:none;background:#fff;color:#06240f;border-radius:12px;padding:6px 8px 5px;text-align:center;font:800 clamp(10px,1.5vmin,18px)/1.1 "Trebuchet MS",Arial,sans-serif;box-shadow:0 .6vmin 2vmin #0006}#jq svg{display:block;width:clamp(70px,11vmin,150px);height:clamp(70px,11vmin,150px);margin:0 auto 3px}
 </style></head><body>
-<header><img class="logo" src="logo.webp" alt="ByBet"><div class="tt"><h1 id="ev">ByBet Quiz Tournament</h1><div id="ti">Leaderboard</div></div><div class="pill" id="pill"><i></i><span id="pt">STANDBY</span></div></header>
+<header><img class="logo" src="logo.webp" alt="ByBet"><div class="tt"><h1 id="ev">ByBet Quiz Tournament</h1><div id="ti">Leaderboard</div></div><div id="jq" hidden><div id="jqr"></div>SCAN TO JOIN</div><div class="pill" id="pill"><i></i><span id="pt">STANDBY</span></div></header>
 <div class="tick" id="tick"><span id="tk1"></span><span id="tk2"></span></div>
 <main id="board" aria-live="polite"><div id="inner"></div><div id="empty" hidden><div id="e1">Loading…</div><small id="e2"></small></div></main>
 <footer><span id="ft1"></span><span id="ft2"></span></footer>
@@ -49,6 +50,7 @@ footer{flex:none;padding-right:16vmin;display:flex;justify-content:space-between
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const Q=new URLSearchParams(location.search),E=(Q.get('e')||'').toUpperCase(),API=window.QUIZ_API,KIOSK=Q.get('kiosk')==='1';
+if(E){try{const u=new URL('quiz.html',location.href);u.search='?e='+encodeURIComponent(E);const q=qrcode(0,'M');q.addData(u.href);q.make();document.getElementById('jqr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});document.getElementById('jq').hidden=false}catch(e){}}
 if(KIOSK)document.body.classList.add('kiosk');
 const els={};let data=null,lastFinal=null,failed=0,scrollT=0,scrollDir=1,confettiDone=false;
 function empty(a,b){$('empty').hidden=false;$('e1').textContent=a;$('e2').textContent=b||'';[...Object.values(els)].forEach(e=>e.remove());for(const k in els)delete els[k]}
