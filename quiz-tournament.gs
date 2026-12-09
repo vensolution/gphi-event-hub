@@ -13,13 +13,19 @@
  * WHY HERE: scores, speed, correct answers, ranking and the 3-player minimum are computed ONLY in this script.
  * The browser never receives a correct answer before the round has ended, and never sends a score.
  *
- * Everything is ES5 and every global starts with "qz" so it can also be merged into an existing project.
+ * V16: players join with their NAME or ByBet username (no Participant ID) once Station 1 staff marked them done; every player gets the
+ *      questions in their own order; leaving the quiz tab/app during a round disqualifies automatically; answers are written without
+ *      a global lock and phones run the timeline themselves, so a round with a full crowd stays smooth.
+ *
+ * Everything is ES5-style and every global starts with "qz" so it can also be merged into an existing project.
  */
 
 var QZ_TZ = 'Asia/Manila';
 var QZ_MIN_PLAYERS = 3;            // hard floor: a round can never start with fewer than 3 players
 var QZ_GRACE_MS = 2000;            // an answer may arrive up to 2 s after the question closed (network delay + auto-submit)
 var QZ_TOKEN_TTL = 6 * 3600 * 1000;
+var QZ_WHEEL_SHEET_ID = '16RTZaXqRJPM_RjaXXNClABPVBKCEGg6PTw702EaJBKs';   // SPIN THE WHEEL / GAME TRACKER BACK END (override with Script property WHEEL_SHEET_ID)
+var QZ_PREFETCH_MS = 2000;          // the NEXT question may be downloaded this long before it opens (shown only at the open time) so phones never wait for the network
 var QZ_BOARD_TTL = 3;              // seconds the public leaderboard is cached (protects Apps Script from many screens/phones)
 
 /* text columns are stored as plain text (keeps 09171234567 and 007 exactly as typed); num columns are numbers */
@@ -58,6 +64,7 @@ function qzHandle_(d, method) {
       else if (a === 'info') out = qzInfo_(d);
       else if (a === 'rounds') out = qzRoundsPublic_(d);
       else if (a === 'board') out = qzBoardPublic_(d);
+      else if (a === 'host') out = qzHostPublic_(d);
       else qzFail_('BAD_ACTION', 'Unknown action.');
     } else {
       var r = QZ_POST[a];
@@ -82,11 +89,16 @@ var QZ_POST = {
   leaveround:{ k: 'pub', f: qzLeaveRound_ },
   play:      { k: 'pub', f: qzPlay_ },
   answer:    { k: 'pub', f: qzAnswer_ },
+  violation: { k: 'pub', f: qzViolation_ },
   /* Station 1 staff (station PIN or admin passcode) */
   st_check:    { k: 'stn', f: qzStCheck_ },
   st_register: { k: 'stn', f: qzStRegister_ },
   st_qualify:  { k: 'stn', f: qzStQualify_ },
   st_list:     { k: 'stn', f: qzStList_ },
+  st_s1:       { k: 'stn', f: qzStS1_ },
+  st_rounds:   { k: 'stn', f: qzStRounds_ },
+  st_start:    { k: 'stn', f: qzRStart_ },
+  st_end:      { k: 'stn', f: qzREnd_ },
   /* admin (passcode) */
   t_list:    { k: 'adm', f: qzTList_ },
   t_create:  { k: 'adm', f: qzTCreate_ },
@@ -109,7 +121,9 @@ var QZ_POST = {
   p_detail:  { k: 'adm', f: qzPDetail_ },
   finalize:  { k: 'adm', f: qzFinalize_ },
   reopen:    { k: 'adm', f: qzReopen_ },
-  audit:     { k: 'adm', f: qzAuditList_ }
+  audit:     { k: 'adm', f: qzAuditList_ },
+  s1_events: { k: 'adm', f: qzS1Events_ },
+  s1_status: { k: 'adm', f: qzStS1_ }
 };
 
 /* ============================== auth ============================== */
@@ -170,8 +184,8 @@ function qzPtok_(code, pid, exp) { return qzSig_('P|' + code + '|' + pid + '|' +
 function qzRtok_(rid, pid) { return qzSig_('R|' + rid + '|' + pid); }
 function qzCheckPtok_(d, code) {
   var exp = Number(d.exp);
-  if (!d.pid || !d.ptok || !(exp > Date.now())) qzFail_('SESSION', 'Your session expired. Please enter your username and Participant ID again.');
-  if (!qzEq_(qzPtok_(code, String(d.pid), exp), String(d.ptok))) qzFail_('SESSION', 'Your session is not valid. Please enter your username and Participant ID again.');
+  if (!d.pid || !d.ptok || !(exp > Date.now())) qzFail_('SESSION', 'Your session expired. Please enter your name or username again.');
+  if (!qzEq_(qzPtok_(code, String(d.pid), exp), String(d.ptok))) qzFail_('SESSION', 'Your session is not valid. Please enter your name or username again.');
 }
 function qzCheckRtok_(d) {
   if (!d.rid || !d.pid || !d.rtok || !qzEq_(qzRtok_(String(d.rid), String(d.pid)), String(d.rtok))) qzFail_('SESSION', 'Your session is not valid. Please rejoin the round.');
@@ -254,6 +268,25 @@ function qzRead_(name, fresh) {
   return out;
 }
 
+function qzReadTail_(name, nRows) {                       // only the last rows of a big append-only sheet (answers of the current round)
+  var sh = qzSheet_(name), cols = QZ_SCHEMA[name].cols, last = sh.getLastRow(), out = [];
+  if (last < 2) return out;
+  var start = Math.max(2, last - nRows + 1), vals = sh.getRange(start, 1, last - start + 1, cols.length).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (vals[i][0] === '' && vals[i][1] === '') continue;
+    var o = { _row: start + i };
+    for (var j = 0; j < cols.length; j++) o[cols[j]] = vals[i][j];
+    out.push(o);
+  }
+  return out;
+}
+
+function qzAppendFast_(name, o) {                          // appendRow is atomic on the Sheets side: no global lock, so answers never queue behind each other
+  var sh = qzSheet_(name);
+  if (typeof sh.appendRow === 'function') sh.appendRow(qzRowArr_(name, o));
+  else qzLock_(function () { qzAppend_(name, o); });
+}
+
 function qzRowArr_(name, o) {
   var s = QZ_SCHEMA[name], arr = [];
   for (var i = 0; i < s.cols.length; i++) {
@@ -313,8 +346,8 @@ function qzAudit_(actor, action, tcode, target, detail) {
   try { qzAppend_('QZ_AUDIT', { at: qzIso_(), actor: actor, action: action, tcode: tcode || '', target: target || '', detail: typeof detail === 'string' ? detail : JSON.stringify(detail || '') }); } catch (e) {}
 }
 
-var QZ_DEFAULTS = { title: 'Quiz Tournament', qualGame: 'the registration game', showUsername: true, maskNames: false, maxRoundsPerPlayer: 1,
-  d: { questions: 10, timeSec: 20, gapSec: 5, prepSec: 5, basePoints: 100, speedBonus: true, speedBonusMax: 50, difficulty: 'mixed', shuffleQuestions: true, shuffleOptions: true, minPlayers: 3, maxPlayers: 50 } };
+var QZ_DEFAULTS = { title: 'Quiz Tournament', qualGame: 'Station 1', showUsername: true, maskNames: true, maxRoundsPerPlayer: 1, tabDq: true, s1Keys: '',
+  d: { questions: 10, timeSec: 20, gapSec: 5, prepSec: 5, basePoints: 100, speedBonus: true, speedBonusMax: 50, difficulty: 'mixed', shuffleQuestions: true, shuffleOptions: true, perPlayerOrder: true, minPlayers: 3, maxPlayers: 50 } };
 
 function qzRoundCfg_(c, base) {                           // validate and clamp every setting
   c = c || {}; base = base || QZ_DEFAULTS.d;
@@ -333,6 +366,7 @@ function qzRoundCfg_(c, base) {                           // validate and clamp 
     difficulty: diff,
     shuffleQuestions: bool('shuffleQuestions'),
     shuffleOptions: bool('shuffleOptions'),
+    perPlayerOrder: bool('perPlayerOrder'),
     minPlayers: minP,
     maxPlayers: Math.max(minP, qzInt_(c.maxPlayers != null ? c.maxPlayers : base.maxPlayers, 50, 3, 200))
   };
@@ -349,6 +383,8 @@ function qzTourLoad_(row) {
     qualGame: qzStr_(c.qualGame != null ? c.qualGame : QZ_DEFAULTS.qualGame, 80),
     showUsername: c.showUsername != null ? !!c.showUsername : QZ_DEFAULTS.showUsername,
     maskNames: !!c.maskNames,
+    tabDq: c.tabDq != null ? !!c.tabDq : true,
+    s1Keys: qzStr_(c.s1Keys != null ? c.s1Keys : '', 400),
     maxRoundsPerPlayer: qzInt_(c.maxRoundsPerPlayer != null ? c.maxRoundsPerPlayer : 1, 1, 1, 20),
     d: qzRoundCfg_(c.d, QZ_DEFAULTS.d)
   };
@@ -363,7 +399,7 @@ function qzTour_(code, fresh) {
   qzFail_('NOT_FOUND', 'Tournament not found. Please check the QR code or link.');
 }
 
-function qzTourCfgOut_(t) { return { title: t.c.title, qualGame: t.c.qualGame, showUsername: t.c.showUsername, maskNames: t.c.maskNames, maxRoundsPerPlayer: t.c.maxRoundsPerPlayer, d: t.c.d }; }
+function qzTourCfgOut_(t) { return { title: t.c.title, qualGame: t.c.qualGame, showUsername: t.c.showUsername, maskNames: t.c.maskNames, tabDq: t.c.tabDq, s1Keys: t.c.s1Keys, maxRoundsPerPlayer: t.c.maxRoundsPerPlayer, d: t.c.d }; }
 
 function qzTourPub_(t) {
   return { code: t.code, name: t.name, title: t.c.title, location: t.location, startAt: t.startAt, endAt: t.endAt,
@@ -381,6 +417,8 @@ function qzTourIn_(d, base) {                              // shared validation 
     qualGame: qzStr_(c.qualGame != null ? c.qualGame : b.c.qualGame, 80),
     showUsername: c.showUsername != null ? !!c.showUsername : b.c.showUsername,
     maskNames: c.maskNames != null ? !!c.maskNames : b.c.maskNames,
+    tabDq: c.tabDq != null ? !!c.tabDq : b.c.tabDq !== false,
+    s1Keys: qzStr_(c.s1Keys != null ? c.s1Keys : (b.c.s1Keys || ''), 400),
     maxRoundsPerPlayer: qzInt_(c.maxRoundsPerPlayer != null ? c.maxRoundsPerPlayer : b.c.maxRoundsPerPlayer, 1, 1, 20),
     d: qzRoundCfg_(c.d, b.c.d)
   });
@@ -455,14 +493,15 @@ function qzNameOk_(s) { return /^[^=+\-@\s]/.test(s); }
 function qzStRegister_(d, ctx) {
   var t = ctx.t; qzNotFinal_(t);
   var name = qzStr_(d.fullname, 60).replace(/\s+/g, ' '), user = qzStr_(d.username, 40).replace(/^@+/, '').replace(/\s+/g, ''), contact = String(d.contact || '').replace(/\D/g, '');
+  var done = d.done === true || d.done === 'true' || d.done === 1;      // one tap: register AND mark Station 1 as done
   if (name.length < 2 || !qzNameOk_(name)) qzFail_('INVALID', 'Please enter the full name (it cannot start with = + - or @).');
   if (user.length < 2 || !qzNameOk_(user)) qzFail_('INVALID', 'Please enter the ByBet username.');
-  if (contact.length < 10 || contact.length > 11) qzFail_('INVALID', 'Contact number must be 10 to 11 digits.');
+  if (contact && (contact.length < 10 || contact.length > 11)) qzFail_('INVALID', 'Contact number must be 10 to 11 digits (or leave it empty).');
   return qzLock_(function () {
     var ps = qzRead_('QZ_PLAYERS', true), taken = {}, i;
     for (i = 0; i < ps.length; i++) {
       taken[ps[i].pid] = 1;
-      if (ps[i].tcode === t.code && (ps[i].usernameLc === user.toLowerCase() || String(ps[i].contact) === contact)) {
+      if (ps[i].tcode === t.code && (ps[i].usernameLc === user.toLowerCase() || (contact && String(ps[i].contact) === contact))) {
         var f = ps[i].usernameLc === user.toLowerCase() ? 'username' : 'contact';
         var e = new Error('Already registered (' + (f === 'username' ? 'this ByBet username' : 'this contact number') + ' is already in this tournament).');
         e.qz = true; e.code = 'DUP'; e.existing = { pid: ps[i].pid, fullname: ps[i].fullname, qualified: ps[i].qualified == 1 };
@@ -470,11 +509,11 @@ function qzStRegister_(d, ctx) {
       }
     }
     var pid = qzUniqueId_('BB-', 6, taken), now = qzNow_();
-    qzAppend_('QZ_PLAYERS', { pid: pid, tcode: t.code, fullname: name, username: user, usernameLc: user.toLowerCase(), contact: contact, qualified: 0, qualifiedAt: '', qualifiedBy: '',
+    qzAppend_('QZ_PLAYERS', { pid: pid, tcode: t.code, fullname: name, username: user, usernameLc: user.toLowerCase(), contact: contact, qualified: done ? 1 : 0, qualifiedAt: done ? now : '', qualifiedBy: done ? ctx.actor : '',
       registeredAt: now, registeredBy: ctx.actor, status: 'active', dqReason: '', dqAt: '', dqBy: '' });
     qzBust_('QZ_PLAYERS');
-    qzAudit_(ctx.actor, 'player.register', t.code, pid, { name: name, username: user });
-    return { ok: true, player: { pid: pid, fullname: name, username: user, qualified: false } };
+    qzAudit_(ctx.actor, done ? 'player.register_done' : 'player.register', t.code, pid, { name: name, username: user });
+    return { ok: true, player: { pid: pid, fullname: name, username: user, qualified: !!done } };
   });
 }
 
@@ -508,6 +547,127 @@ function qzStList_(d, ctx) {
 
 function qzStCheck_(d, ctx) {                              // login test + tournament info for the station screen
   return { ok: true, t: qzTourPub_(ctx.t), actor: ctx.actor };
+}
+
+/* ============================== Station 1 = your SPIN THE WHEEL / GAME TRACKER sheet (read only) ============================== */
+
+var QZ_S1_TABS = [['wheel', 'SPIN THE WHEEL - DATA'], ['tracker', 'PHYSICAL GAME TRACKER - DATA']];
+
+function qzS1Id_() { return PropertiesService.getScriptProperties().getProperty('WHEEL_SHEET_ID') || QZ_WHEEL_SHEET_ID; }
+function qzS1Keys_(t) { return String(t.c.s1Keys || '').toLowerCase().split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }); }
+
+function qzS1Tab_(ss, want) {
+  var up = want.toUpperCase().trim(), sh = null;
+  ss.getSheets().forEach(function (x) { if (!sh && String(x.getName()).toUpperCase().trim() === up) sh = x; });
+  if (!sh) { var kw = up.indexOf('WHEEL') >= 0 ? 'WHEEL' : 'TRACKER'; ss.getSheets().forEach(function (x) { var n = String(x.getName()).toUpperCase(); if (!sh && n.indexOf(kw) >= 0 && n.indexOf('DATA') >= 0) sh = x; }); }
+  return sh;
+}
+
+function qzS1Cols_(head) {                                 // columns are found by their header words, so a moved column still works
+  var c = { user: -1, name: -1, ev: -1, note: -1 }, i, h;
+  for (i = 0; i < head.length; i++) { h = String(head[i]).toLowerCase().trim(); if (c.user < 0 && /user/.test(h)) c.user = i; }
+  for (i = 0; i < head.length; i++) { h = String(head[i]).toLowerCase().trim(); if (c.name < 0 && i !== c.user && (/full ?name/.test(h) || h === 'name')) c.name = i; }
+  for (i = 0; i < head.length; i++) { h = String(head[i]).toLowerCase().trim(); if (c.ev < 0 && /^(event|game)/.test(h)) c.ev = i; }
+  for (i = 0; i < head.length; i++) { h = String(head[i]).toLowerCase().trim(); if (c.note < 0 && /^note/.test(h)) c.note = i; }
+  return c;
+}
+
+/* only username + full name + which tab are kept. Contact numbers are never read into the quiz. */
+function qzS1Read_(t) {
+  var out = { at: qzNow_(), err: '', wheel: 0, tracker: 0, lines: [] }, keys = qzS1Keys_(t), ss;
+  try { ss = SpreadsheetApp.openById(qzS1Id_()); } catch (e) { out.err = 'The quiz script cannot open the Station 1 sheet. Open it with the same Google account that owns this script, or set WHEEL_SHEET_ID.'; return out; }
+  var seen = {};
+  QZ_S1_TABS.forEach(function (tab) {
+    var sh = qzS1Tab_(ss, tab[1]); if (!sh) return;
+    var vals = sh.getDataRange().getValues(); if (vals.length < 2) return;
+    var c = qzS1Cols_(vals[0]); if (c.user < 0 && c.name < 0) return;
+    for (var i = 1; i < vals.length; i++) {
+      var r = vals[i], u = c.user >= 0 ? String(r[c.user]).replace(/^@+/, '').replace(/\s+/g, '').toLowerCase() : '', n = c.name >= 0 ? String(r[c.name]).replace(/\s+/g, ' ').trim() : '';
+      if (!u && !n) continue;
+      if (c.note >= 0 && /^void/i.test(String(r[c.note]))) continue;               // a voided tracker entry is not a finished game
+      if (keys.length && c.ev >= 0) {
+        var ev = String(r[c.ev]).toLowerCase().trim(), hit = false;
+        for (var k = 0; k < keys.length; k++) if (ev === keys[k] || ev.indexOf(keys[k]) >= 0) hit = true;
+        if (!hit) continue;
+      }
+      var key = tab[0] + '|' + u + '|' + n; if (seen[key]) continue; seen[key] = 1;
+      out[tab[0]]++; out.lines.push(u + '\t' + n.replace(/\t/g, ' ') + '\t' + (c.user >= 0 ? String(r[c.user]).replace(/^@+/, '').replace(/\s+/g, '') : ''));
+    }
+  });
+  return out;
+}
+
+function qzS1Get_(t, force) {
+  var ck = 's1:' + t.code, hit = qzCacheGet_(ck), now = qzNow_();
+  if (hit) { var o = JSON.parse(hit); if (!(force && now - o.at > 5000)) return o; }   // a miss may be somebody who finished Station 1 seconds ago: re-read, at most every 5 s
+  var r = qzS1Read_(t);
+  try { qzCachePut_(ck, JSON.stringify(r), r.err ? 20 : 60); } catch (e) {}
+  return r;
+}
+
+function qzS1Find_(s, uname, nname) {
+  var byU = null, names = {}, nn = 0, i;
+  for (i = 0; i < s.lines.length; i++) {
+    var p = s.lines[i].split('\t'), u = p[0], n = p[1] || '', ou = p[2] || u;
+    if (u && u === uname) byU = { u: ou, n: n };
+    if (nname && qzNormName_(n) === nname) { var k = u || ('~' + n); if (!names[k]) { names[k] = { u: ou, n: n }; nn++; } }
+  }
+  if (byU) return { found: true, row: byU };
+  if (nn === 1) { for (var k2 in names) return { found: true, row: names[k2] }; }
+  return { found: false, ambiguous: nn > 1 };
+}
+
+function qzS1Lookup_(t, uname, nname) {
+  var s = qzS1Get_(t, false), r = qzS1Find_(s, uname, nname);
+  if (!r.found && !s.err) { s = qzS1Get_(t, true); r = qzS1Find_(s, uname, nname); }
+  r.err = s.err; return r;
+}
+
+/* the person finished Station 1 in the sheet: make (or upgrade) their quiz record, once */
+function qzS1Adopt_(t, row, existing) {
+  return qzLock_(function () {
+    var ps = qzRead_('QZ_PLAYERS', true), p = null, taken = {}, i, ulc = String(row.u || '').toLowerCase();
+    for (i = 0; i < ps.length; i++) { taken[ps[i].pid] = 1; if (ps[i].tcode === t.code && ((ulc && ps[i].usernameLc === ulc) || (existing && ps[i].pid === existing.pid))) p = ps[i]; }
+    var now = qzNow_();
+    if (p) {
+      if (p.status === 'dq') return p;
+      if (p.qualified != 1) { p.qualified = 1; p.qualifiedAt = now; p.qualifiedBy = 'sheet'; qzSave_('QZ_PLAYERS', p); qzBust_('QZ_PLAYERS'); qzAudit_('system/sheet', 'player.sheet_done', t.code, p.pid, { name: p.fullname }); }
+      return p;
+    }
+    var name = row.n || row.u, user = row.u || name.replace(/\s+/g, '').toLowerCase();
+    p = { pid: qzUniqueId_('BB-', 6, taken), tcode: t.code, fullname: name, username: user, usernameLc: user.toLowerCase(), contact: '', qualified: 1, qualifiedAt: now, qualifiedBy: 'sheet',
+          registeredAt: now, registeredBy: 'sheet', status: 'active', dqReason: '', dqAt: '', dqBy: '' };
+    qzAppend_('QZ_PLAYERS', p); qzBust_('QZ_PLAYERS');
+    qzAudit_('system/sheet', 'player.sheet_done', t.code, p.pid, { name: name, username: user });
+    return p;
+  });
+}
+
+function qzStS1_(d, ctx) {                                   // staff / admin: how many people the sheet says finished Station 1
+  var t = ctx.t || qzTour_(d.e), s = qzS1Get_(t, d.fresh === true);
+  return { ok: true, total: s.lines.length, wheel: s.wheel, tracker: s.tracker, err: s.err, keys: qzS1Keys_(t), at: s.at };
+}
+
+function qzS1Events_(d, ctx) {                               // admin: which event names exist in the sheet (to pick from)
+  var ss; try { ss = SpreadsheetApp.openById(qzS1Id_()); } catch (e) { qzFail_('S1_SHEET', 'The quiz script cannot open the Station 1 sheet. Open it with the same Google account that owns this script, or set WHEEL_SHEET_ID.'); }
+  var cnt = {};
+  QZ_S1_TABS.forEach(function (tab) {
+    var sh = qzS1Tab_(ss, tab[1]); if (!sh) return;
+    var vals = sh.getDataRange().getValues(); if (vals.length < 2) return;
+    var c = qzS1Cols_(vals[0]); if (c.ev < 0) return;
+    for (var i = 1; i < vals.length; i++) { var e = String(vals[i][c.ev]).trim(); if (e) cnt[e] = (cnt[e] || 0) + 1; }
+  });
+  var out = Object.keys(cnt).map(function (k) { return { key: k, count: cnt[k] }; });
+  out.sort(function (a, b) { return b.count - a.count; });
+  return { ok: true, events: out.slice(0, 60) };
+}
+
+function qzStRounds_(d, ctx) {                               // staff start page: rounds and live state (no personal data)
+  var t = ctx.t; qzSettle_(t.code);
+  var a = qzAdminData_(t, false), rs = a.rounds.map(function (r) {
+    return { rid: r.rid, name: r.name, status: r.status, joined: r.joined, n: r.n, timeSec: r.cfg.timeSec, min: r.cfg.minPlayers, goAt: r.goAt, endAt: r.endAt, qi: r.qi, answered: r.answered, inQuestion: r.inQuestion };
+  });
+  return { ok: true, now: qzNow_(), t: qzTourPub_(t), cfg: { tabDq: t.c.tabDq, perPlayerOrder: t.c.d.perPlayerOrder, shuffleOptions: t.c.d.shuffleOptions, speedBonus: t.c.d.speedBonus }, rounds: rs };
 }
 
 /* ============================== questions ============================== */
@@ -693,7 +853,7 @@ function qzRStart_(d, ctx) {
     var need = Math.max(QZ_MIN_PLAYERS, Number(r.c.minPlayers) || QZ_MIN_PLAYERS);
     if (joined < need) qzFail_('MIN_PLAYERS', 'At least ' + need + ' qualified players must join before this round can start (now ' + joined + ').');
     var qs = qzPickQuestions_(t, r), cy = (r.c.timeSec + r.c.gapSec) * 1000, now = qzNow_();
-    r.snap = { n: qs.length, T: r.c.timeSec, gap: r.c.gapSec, prep: r.c.prepSec, base: r.c.basePoints, bonus: r.c.speedBonus, bonusMax: r.c.speedBonusMax, shuffleOptions: r.c.shuffleOptions, q: qs };
+    r.snap = { n: qs.length, T: r.c.timeSec, gap: r.c.gapSec, prep: r.c.prepSec, base: r.c.basePoints, bonus: r.c.speedBonus, bonusMax: r.c.speedBonusMax, shuffleOptions: r.c.shuffleOptions, pp: !!r.c.perPlayerOrder, q: qs };
     r.snapshot = JSON.stringify(r.snap);
     r.status = 'running'; r.startedAt = now; r.goAt = now + r.c.prepSec * 1000; r.endAt = r.goAt + qs.length * cy;
     qzSave_('QZ_ROUNDS', r); qzBust_('QZ_ROUNDS'); qzBustCmp_(t.code);
@@ -744,27 +904,53 @@ function qzRoundsPublic_(d) {
   return { ok: true, now: now, status: t.status, rounds: rs };
 }
 
+var QZ_MSG_S1 = "You haven't finished Station 1 yet. Please go to Station 1 and complete the game first, then scan again.";
+
+function qzNormName_(s) {
+  s = String(s || '').toLowerCase();
+  try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return s.replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function qzDqMsg_(p) {
+  return (p && /^AUTO/.test(String(p.dqReason || '')))
+    ? 'You were disqualified because you left the quiz page (switched tab or app) during the round. Please see the staff.'
+    : 'You have been disqualified from this tournament. Please see the staff.';
+}
+
+/* The player types the ByBet username OR the full name that was recorded at Station 1. No ID needed. */
 function qzVerify_(d) {
   var t = qzTour_(d.e);
-  var user = qzStr_(d.username, 40).replace(/^@+/, '').replace(/\s+/g, '').toLowerCase(), pid = qzStr_(d.pid, 20).toUpperCase().replace(/\s+/g, '');
-  if (!user) qzFail_('INVALID', 'Please enter your ByBet username.');
-  if (!pid) qzFail_('INVALID', 'Please enter your Participant ID.');
-  var c = CacheService.getScriptCache(), fk = 'vfail:' + t.code + ':' + user;
-  if (Number(c.get(fk) || 0) >= 8) qzFail_('TOO_MANY', 'Too many attempts. Please wait 10 minutes or ask the staff at Station 1.');
-  var ps = qzRead_('QZ_PLAYERS', false), p = null;
-  for (var i = 0; i < ps.length; i++) if (ps[i].tcode === t.code && ps[i].usernameLc === user) p = ps[i];
+  var raw = qzStr_(d.username != null ? d.username : d.who, 60);
+  var uname = raw.replace(/^@+/, '').replace(/\s+/g, '').toLowerCase(), nname = qzNormName_(raw);
+  if (uname.length < 2) qzFail_('INVALID', 'Please type your name or your ByBet username.');
   if (t.status === 'finalized') qzFail_('FINALIZED', 'This tournament has ended. Thank you for playing!');
-  if (!p) qzFail_('NOT_REGISTERED', 'You are not registered yet. Please proceed to Station 1 to register first.');
-  if (!qzEq_(p.pid, pid)) { c.put(fk, String(Number(c.get(fk) || 0) + 1), 600); qzFail_('BAD_ID', 'The Participant ID does not match this username. Please check your ID or ask the staff at Station 1.'); }
-  if (p.status === 'dq') qzFail_('DQ', 'You have been disqualified from this tournament. Please see the staff.');
-  if (p.qualified != 1) qzFail_('NOT_QUALIFIED', 'You are not yet qualified. Please complete the registration game at Station 1.');
+  var ps = qzRead_('QZ_PLAYERS', false), p = null, byName = [], i;
+  for (i = 0; i < ps.length; i++) {
+    if (ps[i].tcode !== t.code) continue;
+    if (ps[i].usernameLc === uname) p = ps[i];
+    else if (nname && qzNormName_(ps[i].fullname) === nname) byName.push(ps[i]);
+  }
+  if (!p) {
+    if (byName.length === 1) p = byName[0];
+    else if (byName.length > 1) qzFail_('AMBIGUOUS', 'More than one participant has that name. Please type your ByBet username instead.');
+  }
+  if (p && p.status === 'dq') qzFail_('DQ', qzDqMsg_(p));
+  if (!p || p.qualified != 1) {                                    // not DONE here yet: is the person in the Station 1 sheet (wheel or game tracker)?
+    var f = qzS1Lookup_(t, uname, nname);
+    if (f.found) p = qzS1Adopt_(t, f.row, p);
+    else if (f.ambiguous) qzFail_('AMBIGUOUS', 'More than one participant has that name. Please type your ByBet username instead.');
+    else if (f.err && !p) qzFail_('S1_SHEET', 'We could not check Station 1 right now. Please tell the staff.');
+  }
+  if (!p) qzFail_('NOT_REGISTERED', QZ_MSG_S1);
+  if (p.status === 'dq') qzFail_('DQ', qzDqMsg_(p));
+  if (p.qualified != 1) qzFail_('NOT_QUALIFIED', QZ_MSG_S1);
   var now = qzNow_(), exp = now + QZ_TOKEN_TTL, jc = qzJoinedCounts_(t.code, false);
   var rounds = qzRounds_(t.code, false).filter(function (r) { return r.status !== 'cancelled'; });
   var mine = [], mineKeys = {};
   qzRead_('QZ_ROUNDPLAYERS', false).forEach(function (x) { if (x.tcode === t.code && x.pid === p.pid) mineKeys[x.rid] = 1; });
   rounds.forEach(function (r) { var e = qzEff_(r, now); if (mineKeys[r.rid] && (e === 'open' || e === 'running')) mine.push({ rid: r.rid, name: r.name, status: e, rtok: qzRtok_(r.rid, p.pid) }); });
   return { ok: true, pid: p.pid, ptok: qzPtok_(t.code, p.pid, exp), exp: exp, player: { name: p.fullname, username: p.username },
-           t: qzTourPub_(t), maxRounds: t.c.maxRoundsPerPlayer, rounds: rounds.map(function (r) { return qzRoundPub_(r, jc[r.rid] || 0, now); }), mine: mine, now: now };
+           t: qzTourPub_(t), maxRounds: t.c.maxRoundsPerPlayer, tabDq: t.c.tabDq, rounds: rounds.map(function (r) { return qzRoundPub_(r, jc[r.rid] || 0, now); }), mine: mine, now: now };
 }
 
 function qzJoinRound_(d) {
@@ -772,9 +958,9 @@ function qzJoinRound_(d) {
   if (t.status === 'finalized') qzFail_('FINALIZED', 'This tournament has ended.');
   return qzLock_(function () {
     var p = qzFindPlayer_(t.code, d.pid, true);
-    if (!p) qzFail_('NOT_REGISTERED', 'You are not registered yet. Please proceed to Station 1 to register first.');
-    if (p.status === 'dq') qzFail_('DQ', 'You have been disqualified from this tournament. Please see the staff.');
-    if (p.qualified != 1) qzFail_('NOT_QUALIFIED', 'You are not yet qualified. Please complete the registration game at Station 1.');
+    if (!p) qzFail_('NOT_REGISTERED', QZ_MSG_S1);
+    if (p.status === 'dq') qzFail_('DQ', qzDqMsg_(p));
+    if (p.qualified != 1) qzFail_('NOT_QUALIFIED', QZ_MSG_S1);
     var rounds = qzRounds_(t.code, true), r = null, i;
     for (i = 0; i < rounds.length; i++) if (rounds[i].rid === String(d.rid)) r = rounds[i];
     if (!r || r.status === 'cancelled') qzFail_('NOT_FOUND', 'This round is not available any more.');
@@ -818,12 +1004,41 @@ function qzPerm_(rid, pid, qi, k, shuffle) {                // each player sees 
   return idx;
 }
 
+/* each player also gets the QUESTIONS in their own order (same timeline, different question in each slot) so nobody can copy a neighbour */
+function qzQPerm_(rid, pid, n, on) {
+  var idx = [], i;
+  for (i = 0; i < n; i++) idx.push(i);
+  if (!on) return idx;
+  var b = Utilities.computeHmacSha256Signature('QPERM|' + rid + '|' + pid, qzSecret_());
+  for (i = n - 1; i > 0; i--) { var j = ((b[i % b.length] + 256) % 256 + 31 * i) % (i + 1), x = idx[i]; idx[i] = idx[j]; idx[j] = x; }
+  return idx;
+}
+function qzQAt_(s, rid, pid, slot) { var qp = qzQPerm_(rid, pid, s.n, !!s.pp); return s.q[qp[slot]]; }
+
+function qzAnsObj_(a) { return { c: Number(a.correct), p: Number(a.points), s: Number(a.speedMs), pos: Number(a.pos), at: Number(a.serverAt) }; }
+
+/* all answers of a round (admin only). If a player's answer was somehow stored twice, the EARLIEST server time wins. */
 function qzRoundAnswers_(rid) {
-  var key = 'ra:' + rid + ':' + qzVer_('ra:' + rid), hit = qzCacheGet_(key);
-  if (hit) return JSON.parse(hit);
   var m = {};
-  qzRead_('QZ_ANSWERS', true).forEach(function (a) { if (a.rid === rid) m[a.pid + '|' + a.qi] = { c: a.correct, p: a.points, s: a.speedMs, pos: a.pos, at: a.serverAt }; });
-  try { qzCachePut_(key, JSON.stringify(m), 120); } catch (e) {}
+  qzRead_('QZ_ANSWERS', true).forEach(function (a) {
+    if (a.rid !== rid) return;
+    var k = a.pid + '|' + a.qi, cur = m[k];
+    if (!cur || Number(a.serverAt) < cur.at) m[k] = { c: a.correct, p: a.points, s: a.speedMs, pos: a.pos, at: Number(a.serverAt) };
+  });
+  return m;
+}
+
+/* one player's answers {slot: {...}}: kept in the cache (updated on every answer) so polling phones never re-read the sheet */
+function qzPlayerAnswers_(rid, pid, tailRows) {
+  var c = CacheService.getScriptCache(), k = 'pa:' + rid + ':' + pid, hit = c.get(k);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var rows = tailRows > 0 ? qzReadTail_('QZ_ANSWERS', tailRows) : qzRead_('QZ_ANSWERS', true), m = {};
+  rows.forEach(function (a) {
+    if (a.rid !== rid || a.pid !== pid) return;
+    var cur = m[a.qi];
+    if (!cur || Number(a.serverAt) < cur.at) m[a.qi] = qzAnsObj_(a);
+  });
+  try { c.put(k, JSON.stringify(m), 21600); } catch (e) {}
   return m;
 }
 
@@ -833,6 +1048,11 @@ function qzInRoster_(rid, pid) {
   return false;
 }
 
+function qzSlotQ_(s, rid, pid, slot, S, cy, T) {
+  var q = qzQAt_(s, rid, pid, slot), perm = qzPerm_(rid, pid, slot, q.o.length, s.shuffleOptions);
+  return { q: q, perm: perm, qi: slot, text: q.t, options: perm.map(function (x) { return q.o[x]; }), openAt: S + slot * cy, closeAt: S + slot * cy + T };
+}
+
 function qzPlay_(d) {
   var now = qzNow_(), t = qzTour_(d.e);
   qzCheckRtok_(d);
@@ -840,8 +1060,8 @@ function qzPlay_(d) {
   if (!r) qzFail_('NOT_FOUND', 'Round not found.');
   if (!qzInRoster_(r.rid, pid)) qzFail_('NOT_IN_ROUND', 'You are not in this round. Please join a round first.');
   var p = qzFindPlayer_(t.code, pid, false);
-  if (!p || p.status === 'dq') return { ok: true, phase: 'dq', now: now, message: 'You have been disqualified from this tournament. Please see the staff.' };
-  var eff = qzEff_(r, now), base = { ok: true, now: now, round: { rid: r.rid, name: r.name, status: eff } };
+  if (!p || p.status === 'dq') return { ok: true, phase: 'dq', now: now, message: qzDqMsg_(p) };
+  var eff = qzEff_(r, now), base = { ok: true, now: now, tabDq: t.c.tabDq, round: { rid: r.rid, name: r.name, status: eff } };
   if (r.status === 'cancelled') { base.phase = 'cancelled'; return base; }
   if (eff === 'open') {
     var jc = qzJoinedCounts_(t.code, false)[r.rid] || 0;
@@ -850,7 +1070,8 @@ function qzPlay_(d) {
   }
   var s = r.snap, S = r.goAt, T = s.T * 1000, cy = T + s.gap * 1000, n = s.n;
   if (r.status === 'running' && eff === 'ended') qzSettle_(t.code);
-  var am = qzRoundAnswers_(r.rid);
+  var tail = (r.c.maxPlayers || 50) * n + 60;
+  var am = qzPlayerAnswers_(r.rid, pid, eff === 'ended' ? 0 : tail);
   if (eff === 'ended') {
     var cmp = qzCompute_(t, false), mine = null, rr = null, i;
     for (i = 0; i < cmp.rounds.length; i++) if (cmp.rounds[i].rid === r.rid) rr = cmp.rounds[i];
@@ -858,10 +1079,10 @@ function qzPlay_(d) {
     var overall = null;
     for (i = 0; i < cmp.rows.length; i++) if (cmp.rows[i].pid === pid) overall = cmp.rows[i];
     var review = [];
-    s.q.forEach(function (q, qi) {
-      var perm = qzPerm_(r.rid, pid, qi, q.o.length, s.shuffleOptions), a = am[pid + '|' + qi];
-      review.push({ qi: qi, text: q.t, options: perm.map(function (x) { return q.o[x]; }), pos: a ? a.pos : -1, correctPos: perm.indexOf(q.c), status: a ? (a.c ? 'correct' : 'wrong') : 'none', points: a ? a.p : 0 });
-    });
+    for (var qi = 0; qi < n; qi++) {
+      var sq = qzSlotQ_(s, r.rid, pid, qi, S, cy, T), a = am[qi];
+      review.push({ qi: qi, text: sq.text, options: sq.options, pos: a ? a.pos : -1, correctPos: sq.perm.indexOf(sq.q.c), status: a ? (a.c ? 'correct' : 'wrong') : 'none', points: a ? a.p : 0 });
+    }
     base.phase = 'ended';
     base.result = { points: mine ? mine.points : 0, correct: mine ? mine.correct : 0, n: n, timeMs: mine ? mine.timeMs : 0,
                     roundRank: mine ? mine.rank : null, roundSize: rr ? rr.rows.length : 0,
@@ -869,26 +1090,33 @@ function qzPlay_(d) {
     return base;
   }
   base.n = n; base.timeSec = s.T; base.goAt = S;
-  if (now < S) { base.phase = 'countdown'; base.startsIn = S - now; return base; }
+  base.sched = { goAt: S, T: T, gap: s.gap * 1000, n: n, endAt: r.endAt, grace: QZ_GRACE_MS, prefetch: QZ_PREFETCH_MS };   // lets the phone run the timeline itself, with no polling
+  var pre = function (slot) {                               // the next question may be downloaded a little early; the phone shows it only at its open time
+    if (slot < 0 || slot >= n) return;
+    var o = S + slot * cy;
+    if (o - now <= QZ_PREFETCH_MS) { var x = qzSlotQ_(s, r.rid, pid, slot, S, cy, T); base.next = { qi: slot, text: x.text, options: x.options, openAt: x.openAt, closeAt: x.closeAt }; }
+  };
+  if (now < S) { base.phase = 'countdown'; base.startsIn = S - now; pre(0); return base; }
   var idx = Math.floor((now - S) / cy), within = (now - S) - idx * cy;
   if (idx >= n) { base.phase = 'gap'; base.qi = n - 1; base.last = { status: 'none', points: 0 }; base.total = 0; return base; }
   if (within < T) {
-    var q = s.q[idx], perm = qzPerm_(r.rid, pid, idx, q.o.length, s.shuffleOptions), mineA = am[pid + '|' + idx];
-    base.phase = 'question'; base.qi = idx; base.text = q.t; base.options = perm.map(function (x) { return q.o[x]; });
-    base.openAt = S + idx * cy; base.closeAt = S + idx * cy + T; base.locked = !!mineA; base.pos = mineA ? mineA.pos : null;
+    var cq = qzSlotQ_(s, r.rid, pid, idx, S, cy, T), mineA = am[idx];
+    base.phase = 'question'; base.qi = idx; base.text = cq.text; base.options = cq.options;
+    base.openAt = cq.openAt; base.closeAt = cq.closeAt; base.locked = !!mineA; base.pos = mineA ? mineA.pos : null;
     return base;
   }
-  var a2 = am[pid + '|' + idx], total = 0, k2;
-  for (k2 = 0; k2 <= idx; k2++) { var x2 = am[pid + '|' + k2]; if (x2) total += x2.p; }
+  var a2 = am[idx], total = 0, k2;
+  for (k2 = 0; k2 <= idx; k2++) { var x2 = am[k2]; if (x2) total += x2.p; }
   base.phase = 'gap'; base.qi = idx; base.total = total;
   base.last = within < T + QZ_GRACE_MS ? { status: 'pending', points: 0 } : { status: a2 ? (a2.c ? 'correct' : 'wrong') : 'none', points: a2 ? a2.p : 0 };
   base.settleAt = S + idx * cy + T + QZ_GRACE_MS;
   base.nextOpenAt = idx + 1 < n ? S + (idx + 1) * cy : null; base.endAt = r.endAt;
+  pre(idx + 1);
   return base;
 }
 
 function qzAnswer_(d) {
-  var t0 = qzNow_();                                        // trusted server timestamp, taken before any waiting for the lock
+  var t0 = qzNow_();                                        // trusted server timestamp, taken first
   var t = qzTour_(d.e); qzCheckRtok_(d);
   if (t.status === 'finalized') qzFail_('FINALIZED', 'This tournament has ended.');
   var pid = String(d.pid), qi = Math.floor(Number(d.qi)), pos = Math.floor(Number(d.pos));
@@ -903,28 +1131,48 @@ function qzAnswer_(d) {
   var open = r.goAt + qi * cy;
   if (t0 < open) qzFail_('NOT_OPEN', 'This question is not open yet.');
   if (t0 > open + T + QZ_GRACE_MS) qzFail_('TOO_LATE', 'Time is up for this question.');
-  var q = s.q[qi];
+  var q = qzQAt_(s, r.rid, pid, qi);                        // the question THIS player sees in this slot
   if (!(pos >= 0 && pos < q.o.length)) qzFail_('BAD_Q', 'Invalid answer option.');
+  var c = CacheService.getScriptCache(), key = r.rid + '|' + pid + '|' + qi, ck = 'ans:' + key;
+  if (c.get(ck)) return { ok: true, locked: true, duplicate: true, qi: qi };      // one answer per question, never changed
+  c.put(ck, '1', 21600);
+  var perm = qzPerm_(r.rid, pid, qi, q.o.length, s.shuffleOptions), orig = perm[pos], correct = orig === q.c ? 1 : 0;
+  var speedMs = Math.max(0, Math.min(T, t0 - open)), points = 0;
+  if (correct) { points = s.base; if (s.bonus) points += Math.round(s.bonusMax * (1 - speedMs / T)); }
+  try {
+    qzAppendFast_('QZ_ANSWERS', { key: key, rid: r.rid, tcode: t.code, pid: pid, qi: qi, qid: q.id, pos: pos, orig: orig, correct: correct, points: points, speedMs: speedMs, serverAt: t0 });
+  } catch (e) { c.remove(ck); throw e; }
+  var pa = qzPlayerAnswers_(r.rid, pid, (r.c.maxPlayers || 50) * s.n + 60);
+  pa[qi] = { c: correct, p: points, s: speedMs, pos: pos, at: t0 };
+  try { c.put('pa:' + r.rid + ':' + pid, JSON.stringify(pa), 21600); } catch (e2) {}
+  try { var cn = 'cnt:' + r.rid + ':' + qi; c.put(cn, String((Number(c.get(cn)) || 0) + 1), 3600); } catch (e3) {}   // live "answered" counter for the TV (display only)
+  return { ok: true, locked: true, qi: qi };
+}
+
+/* tab / app switch during a running round: automatic disqualification (the phone reports it; the server decides) */
+function qzViolation_(d) {
+  var t = qzTour_(d.e); qzCheckRtok_(d);
+  var pid = String(d.pid), now = qzNow_();
+  if (!t.c.tabDq || t.status === 'finalized') return { ok: true, dq: false };
+  var r = qzRound_(t.code, d.rid, false);
+  if (!r || r.status !== 'running' || !r.snap || now < r.goAt || now > r.endAt + 5000) return { ok: true, dq: false };
+  if (!qzInRoster_(r.rid, pid)) return { ok: true, dq: false };
+  var p0 = qzFindPlayer_(t.code, pid, false);
+  if (!p0) return { ok: true, dq: false };
+  if (p0.status === 'dq') return { ok: true, dq: true };
   return qzLock_(function () {
-    var cur = qzRound_(t.code, r.rid, true);                // re-check under the lock: the round may have just been ended
-    if (!cur || cur.status !== 'running' || (cur.endedAt && t0 > cur.endedAt)) qzFail_('ROUND_CLOSED', 'This round has ended.');
-    var key = r.rid + '|' + pid + '|' + qi, sh = qzSheet_('QZ_ANSWERS'), last = sh.getLastRow();
-    if (last >= 2) {
-      var keys = sh.getRange(2, 1, last - 1, 1).getValues();
-      for (var i = 0; i < keys.length; i++) if (keys[i][0] === key) return { ok: true, locked: true, duplicate: true, qi: qi };   // one answer per question, never changed
-    }
-    var perm = qzPerm_(r.rid, pid, qi, q.o.length, s.shuffleOptions), orig = perm[pos], correct = orig === q.c ? 1 : 0;
-    var speedMs = Math.max(0, Math.min(T, t0 - open)), points = 0;
-    if (correct) { points = s.base; if (s.bonus) points += Math.round(s.bonusMax * (1 - speedMs / T)); }
-    qzAppend_('QZ_ANSWERS', { key: key, rid: r.rid, tcode: t.code, pid: pid, qi: qi, qid: q.id, pos: pos, orig: orig, correct: correct, points: points, speedMs: speedMs, serverAt: t0 });
-    qzBust_('ra:' + r.rid);
-    return { ok: true, locked: true, qi: qi };
+    var p = qzFindPlayer_(t.code, pid, true);
+    if (!p || p.status === 'dq') return { ok: true, dq: !!p };
+    p.status = 'dq'; p.dqReason = 'AUTO: left the quiz page (tab/app switch) during "' + r.name + '"'; p.dqAt = now; p.dqBy = 'system/auto';
+    qzSave_('QZ_PLAYERS', p); qzBust_('QZ_PLAYERS'); qzBustCmp_(t.code);
+    qzAudit_('system/auto', 'player.auto_dq', t.code, p.pid, { name: p.fullname, round: r.name, hiddenMs: qzInt_(d.ms, 0, 0, 86400000) });
+    return { ok: true, dq: true };
   });
 }
 
 /* ============================== scoring + NO-TIE ranking ============================== */
 
-function qzBustCmp_(code) { var c = CacheService.getScriptCache(); c.remove('cmp:' + code + '#n'); c.remove('bd:' + code); }
+function qzBustCmp_(code) { var c = CacheService.getScriptCache(); c.remove('cmp:' + code + '#n'); c.remove('cmps:' + code + '#n'); c.remove('bd:' + code); c.remove('hs:' + code); }
 
 /* 1 points  2 correct answers  3 cumulative answering time (a missed question counts the full time limit)
    4 earliest server-recorded completion  5 Participant ID.  Rank = position in the sorted list, so two players can never share a rank. */
@@ -938,13 +1186,21 @@ function qzCmp_(a, b) {
 function qzRankIt_(rows) { rows.sort(qzCmp_); for (var i = 0; i < rows.length; i++) rows[i].rank = i + 1; return rows; }
 
 function qzCompute_(t, fresh) {
-  var ck = 'cmp:' + t.code;
-  if (!fresh) { var hit = qzCacheGet_(ck); if (hit) return JSON.parse(hit); }
+  var ck = 'cmp:' + t.code, cc = CacheService.getScriptCache(), busyK = 'cmpbusy:' + t.code, marked = false;
+  if (!fresh) {
+    var hit = qzCacheGet_(ck); if (hit) return JSON.parse(hit);
+    if (cc.get(busyK)) { var st = qzCacheGet_('cmps:' + t.code); if (st) return JSON.parse(st); }     // someone is already recalculating: serve the previous board instead of stampeding the sheet
+    cc.put(busyK, '1', 8); marked = true;
+  }
+  try { return qzComputeNow_(t, ck); } finally { if (marked) cc.remove(busyK); }
+}
+
+function qzComputeNow_(t, ck) {
   var now = qzNow_(), code = t.code, i;
   var pm = {}, adj = {}, amap = {};
   qzRead_('QZ_PLAYERS', true).forEach(function (p) { if (p.tcode === code) pm[p.pid] = p; });
   qzRead_('QZ_ADJUST', true).forEach(function (a) { if (a.tcode === code) adj[a.pid] = (adj[a.pid] || 0) + Number(a.delta); });
-  qzRead_('QZ_ANSWERS', true).forEach(function (a) { if (a.tcode === code) amap[a.rid + '|' + a.pid + '|' + a.qi] = a; });
+  qzRead_('QZ_ANSWERS', true).forEach(function (a) { if (a.tcode !== code) return; var k = a.rid + '|' + a.pid + '|' + a.qi, cur = amap[k]; if (!cur || Number(a.serverAt) < Number(cur.serverAt)) amap[k] = a; });   // earliest answer wins
   var rounds = qzRounds_(code, true), roster = qzRead_('QZ_ROUNDPLAYERS', true).filter(function (x) { return x.tcode === code; });
   var tot = {}, roundsOut = [];
   rounds.forEach(function (r) {
@@ -958,6 +1214,7 @@ function qzCompute_(t, fresh) {
       var o = { pid: x.pid, points: 0, correct: 0, timeMs: 0, completedAt: 0 }, qi;
       for (qi = 0; qi < closed; qi++) {
         var a = amap[r.rid + '|' + x.pid + '|' + qi];
+        if (a && early && Number(a.serverAt) > Number(r.endedAt)) a = null;       // arrived after the host ended the round
         if (a) { o.points += Number(a.points); o.correct += Number(a.correct); o.timeMs += Number(a.speedMs); if (Number(a.serverAt) > o.completedAt) o.completedAt = Number(a.serverAt); }
         else o.timeMs += T;
       }
@@ -984,7 +1241,7 @@ function qzCompute_(t, fresh) {
     rows = fr;
   }
   var out = { now: now, rows: rows, rounds: roundsOut };
-  try { qzCachePut_(ck, JSON.stringify(out), QZ_BOARD_TTL); } catch (e) {}
+  try { var js = JSON.stringify(out); qzCachePut_(ck, js, QZ_BOARD_TTL); qzCachePut_('cmps:' + code, js, 120); } catch (e) {}
   return out;
 }
 
@@ -1045,12 +1302,12 @@ function qzPDetail_(d, ctx) {
   var t = qzTour_(d.e, true), pid = String(d.pid), p = qzFindPlayer_(t.code, pid, true);
   if (!p) qzFail_('NOT_FOUND', 'Participant not found.');
   var amap = {};
-  qzRead_('QZ_ANSWERS', true).forEach(function (a) { if (a.tcode === t.code && a.pid === pid) amap[a.rid + '|' + a.qi] = a; });
+  qzRead_('QZ_ANSWERS', true).forEach(function (a) { if (a.tcode === t.code && a.pid === pid) { var k = a.rid + '|' + a.qi, cur = amap[k]; if (!cur || Number(a.serverAt) < Number(cur.serverAt)) amap[k] = a; } });
   var rounds = [];
   qzRounds_(t.code, true).forEach(function (r) {
     if (!r.snap || !qzInRosterFresh_(r.rid, pid)) return;
-    var rows = [];
-    r.snap.q.forEach(function (q, qi) { var a = amap[r.rid + '|' + qi]; rows.push({ qi: qi + 1, text: q.t, status: a ? (a.correct == 1 ? 'correct' : 'wrong') : 'none', points: a ? a.points : 0, speedMs: a ? a.speedMs : null }); });
+    var rows = [], qp = qzQPerm_(r.rid, pid, r.snap.n, !!r.snap.pp);
+    qp.forEach(function (qIdx, qi) { var q = r.snap.q[qIdx], a = amap[r.rid + '|' + qi]; rows.push({ qi: qi + 1, text: q.t, status: a ? (a.correct == 1 ? 'correct' : 'wrong') : 'none', points: a ? a.points : 0, speedMs: a ? a.speedMs : null }); });
     rounds.push({ rid: r.rid, name: r.name, answers: rows });
   });
   var adj = qzRead_('QZ_ADJUST', true).filter(function (a) { return a.tcode === t.code && a.pid === pid; }).map(function (a) { return { delta: a.delta, reason: a.reason, by: a.by, at: a.at }; });
@@ -1188,6 +1445,59 @@ function qzBoardPublic_(d) {
               rows: rows, live: live, counts: { registered: ps.length, qualified: q, ranked: rows.length } };
   try { c.put(ck, JSON.stringify(out), QZ_BOARD_TTL); } catch (e) {}
   return out;
+}
+
+/* ============================== TV host screen feed (read only, cached 2 s) ============================== */
+
+function qzHostPublic_(d) {
+  var t = qzTour_(d.e), c = CacheService.getScriptCache(), ck = 'hs:' + t.code, hit = c.get(ck);
+  if (hit) return JSON.parse(hit);
+  var now = qzNow_(), board = qzBoardPublic_(d), rs = qzRounds_(t.code, false), jc = qzJoinedCounts_(t.code, false);
+  var out = { ok: true, now: now, t: board.t, counts: board.counts, top: board.rows.slice(0, 5), state: 'idle', tabDq: t.c.tabDq };
+  try { var s1 = qzS1Get_(t, false); if (!s1.err) out.counts = { registered: board.counts.registered, qualified: Math.max(board.counts.qualified, s1.lines.length), ranked: board.counts.ranked }; } catch (e) {}
+  var done = function () { try { c.put(ck, JSON.stringify(out), 2); } catch (e) {} return out; };
+  if (t.status === 'finalized') { out.state = 'final'; out.podium = board.rows.slice(0, 3); out.top = board.rows.slice(0, 10); return done(); }
+  var run = null, open = null, last = null;
+  rs.forEach(function (r) {
+    if (r.status === 'cancelled') return;
+    var eff = qzEff_(r, now);
+    if (eff === 'running' && r.snap) run = r;
+    else if (eff === 'open') { if (!open || (jc[r.rid] || 0) > (jc[open.rid] || 0)) open = r; }
+    else if (eff === 'ended' && r.snap) { if (!last || r.seq > last.seq) last = r; }
+  });
+  var roundTop = function (r) {
+    var cmp = qzCompute_(t, false), rr = null, pm = {}, i;
+    for (i = 0; i < cmp.rounds.length; i++) if (cmp.rounds[i].rid === r.rid) rr = cmp.rounds[i];
+    qzRead_('QZ_PLAYERS', false).forEach(function (p) { if (p.tcode === t.code) pm[p.pid] = p; });
+    return rr ? rr.rows.slice(0, 5).map(function (x) { return { rank: x.rank, name: pm[x.pid] ? qzPubName_(t, pm[x.pid]) : '', points: x.points, correct: x.correct }; }) : [];
+  };
+  if (run) {
+    var s = run.snap, S = run.goAt, T = s.T * 1000, cy = T + s.gap * 1000, n = s.n;
+    out.round = { name: run.name, n: n, timeSec: s.T, joined: jc[run.rid] || 0 };
+    if (now < S) { out.state = 'countdown'; out.goAt = S; }
+    else {
+      var idx = Math.floor((now - S) / cy), within = (now - S) - idx * cy;
+      if (idx >= n) { out.state = 'gap'; out.qi = n - 1; out.nextOpenAt = null; out.endAt = run.endAt; out.answered = 0; }
+      else {
+        out.qi = idx; out.answered = Number(c.get('cnt:' + run.rid + ':' + idx)) || 0;
+        if (within < T) { out.state = 'question'; out.openAt = S + idx * cy; out.closeAt = out.openAt + T; }
+        else { out.state = 'gap'; out.nextOpenAt = idx + 1 < n ? S + (idx + 1) * cy : null; out.endAt = run.endAt; }
+      }
+    }
+    return done();
+  }
+  if (last && now - (last.endedAt || last.endAt) < 25000) { out.state = 'ended'; out.round = { name: last.name, n: last.snap.n }; out.roundTop = roundTop(last); return done(); }
+  if (open) {
+    var names = [];
+    var pm2 = {}; qzRead_('QZ_PLAYERS', false).forEach(function (p) { if (p.tcode === t.code) pm2[p.pid] = p; });
+    var ro = qzRead_('QZ_ROUNDPLAYERS', false).filter(function (x) { return x.rid === open.rid && pm2[x.pid] && pm2[x.pid].status !== 'dq'; });
+    ro.sort(function (a, b) { return b.joinedAt - a.joinedAt; });
+    ro.slice(0, 24).forEach(function (x) { names.push(qzPubName_(t, pm2[x.pid])); });
+    out.state = 'lobby'; out.round = { name: open.name, n: open.c.questions, timeSec: open.c.timeSec, joined: jc[open.rid] || 0, min: open.c.minPlayers }; out.names = names;
+    return done();
+  }
+  if (last) { out.round = { name: last.name, n: last.snap.n }; out.roundTop = roundTop(last); }
+  return done();
 }
 
 /* ============================== setup helpers (run from the editor) ============================== */
