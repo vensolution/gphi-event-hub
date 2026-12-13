@@ -31,6 +31,11 @@ h3{margin:0 0 4px;font-size:20px}.hint{font-size:14px;color:#456;margin-bottom:1
 .tl .lf.lw{background:#ff5a3c;color:#fff;box-shadow:0 2px 0 #9a2a12}
 .tl:active{transform:translateY(3px);box-shadow:0 1px 0 #b8860b;border-color:#ff8a00}
 .tl.off{background:#2b3a31;border-color:#777;color:#aaa;cursor:not-allowed;box-shadow:none;filter:grayscale(1)}.tl.off::after,.tl.off::before{display:none}.tl.off .lf{background:#555;color:#ddd;box-shadow:none}
+.tl.sel{border-color:#ff8a00;background:radial-gradient(circle at 50% 0,#2fb862,#0f6b36 75%);box-shadow:0 0 0 3px #ff8a00,0 6px 12px #0004}.tl.sel::after{display:none}
+.tl .ck2{position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;background:#ffd23f;color:#3b2a00;font-size:14px;line-height:22px;font-weight:800}
+.stp{display:flex;align-items:center;gap:10px;margin-top:2px;position:relative;z-index:2}.stp button{width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#0b3d22;font:800 22px/1 'Trebuchet MS',Arial,sans-serif;cursor:pointer;padding:0}.stp b{min-width:22px;font-size:20px}
+#bar{position:sticky;bottom:0;margin-top:12px;padding:10px 0 2px;background:#fff;border-top:1px solid #17803f33;display:flex;align-items:center;justify-content:space-between;gap:10px}#bar span{font-size:14px;color:#456;font-weight:700}#bar .big{width:auto;padding:12px 18px;font-size:18px}
+.cl{text-align:left;margin:0 0 12px;padding:0;list-style:none;font-size:18px}.cl li{padding:6px 0;border-bottom:1px solid #e5e7eb}.cl li:last-child{border:0}
 .tl.none{border-style:dashed;background:#f4faf6;color:#0b3d22;box-shadow:0 3px 0 #17803f55}.tl.none::before,.tl.none::after{display:none}.tl.none .nm{text-shadow:none}
 #done{text-align:center}#done .ck{font-size:60px;line-height:1}#done h2{margin:6px 0;color:#0b6b34}#done p{margin:4px 0 14px;font-size:17px}
 .n{font-size:12px;color:#fffd;text-align:center;margin-top:8px}
@@ -57,8 +62,9 @@ h3{margin:0 0 4px;font-size:20px}.hint{font-size:14px;color:#456;margin-bottom:1
 <!-- Step 2: tap the merch -->
 <div class="card" id="st2" hidden>
 <div class="pl"><div><b id="pn"></b><small id="pu"></small></div><a id="ed">Edit details</a></div>
-<h3>🏆 Tap the prize they won</h3><div class="hint">Items left are shown on each card. You will be asked to confirm before it is saved.</div>
-<div id="tiles"></div></div>
+<h3>🏆 Tap every prize they won</h3><div class="hint">Select one or more items and set the quantity on each. You will be asked to confirm before it is saved.</div>
+<div id="tiles"></div><div id="e2" style="color:#d11;font-size:14px;margin-top:8px"></div>
+<div id="bar"><span id="sm">Nothing selected yet</span><button class="big" id="rv">REVIEW &amp; SAVE</button></div></div>
 
 <!-- Step 3: done -->
 <div class="card" id="done" hidden><div class="ck">✅</div><h2>Saved!</h2><p id="dm"></p><button class="big" id="nx">NEXT PLAYER</button></div>
@@ -70,14 +76,21 @@ h3{margin:0 0 4px;font-size:20px}.hint{font-size:14px;color:#456;margin-bottom:1
 
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-let M=[],P=null,pick=null,busy=false,count=0;
+let M=[],P=null,sel={},none=false,busy=false,count=0,savedAny=false;
 const off=()=>{$('of').hidden=navigator.onLine};addEventListener('online',off);addEventListener('offline',off);off();
 const friendly=e=>/out of stock|left of|not in this game/i.test(e)?'Sorry, that item is no longer available. Please pick another one.':e;
 const stage=n=>{['st1','st2','done'].forEach(x=>$(x).hidden=x!=n)};
 
 /* merch tiles: themed prize cards with items remaining */
+function clamp(){M.forEach(m=>{if(sel[m.name]!=null){if(m.rem<=0)delete sel[m.name];else if(sel[m.name]>m.rem)sel[m.name]=m.rem}});Object.keys(sel).forEach(n=>{if(!M.some(m=>m.name===n))delete sel[n]})}
+function summary(){const k=Object.keys(sel),t=k.reduce((a,n)=>a+sel[n],0);$('sm').textContent=none?'No merch':k.length?k.length+' item'+(k.length>1?'s':'')+' · '+t+' piece'+(t>1?'s':''):'Nothing selected yet'}
 function tiles(){
- $('tiles').innerHTML=M.map((m,i)=>m.rem>0?'<button class="tl" data-i="'+i+'"><span class="nm">'+esc(m.name)+'</span><span class="lf'+(m.rem<=3?' lw':'')+'">'+(m.rem<=3?'Only '+m.rem+' left!':m.rem+' left')+'</span></button>':'<button class="tl off" disabled><span class="nm">'+esc(m.name)+'</span><span class="lf">Sold out</span></button>').join('')+'<button class="tl none" data-i="-1"><span class="ic">🙌</span><span class="nm">No merch</span><small>(participation only)</small></button>'}
+ clamp();
+ $('tiles').innerHTML=M.map((m,i)=>{if(!(m.rem>0))return '<div class="tl off"><span class="nm">'+esc(m.name)+'</span><span class="lf">Sold out</span></div>';
+  const q=sel[m.name],on=q!=null;
+  return '<div class="tl'+(on?' sel':'')+'" role="button" tabindex="0" aria-pressed="'+on+'" data-i="'+i+'">'+(on?'<span class="ck2">✓</span>':'')+'<span class="nm">'+esc(m.name)+'</span><span class="lf'+(m.rem<=3?' lw':'')+'">'+(m.rem<=3?'Only '+m.rem+' left!':m.rem+' left')+'</span>'+(on?'<span class="stp"><button type="button" data-a="m" data-i="'+i+'" aria-label="Less">−</button><b>'+q+'</b><button type="button" data-a="p" data-i="'+i+'" aria-label="More">+</button></span>':'')+'</div>'}).join('')+
+ '<div class="tl none'+(none?' sel':'')+'" role="button" tabindex="0" aria-pressed="'+none+'" data-i="-1"><span class="ic">🙌</span><span class="nm">No merch</span><small>(participation only)</small></div>';
+ summary()}
 async function refresh(){try{const g=await fetch(API+'?g='+encodeURIComponent(Q)).then(r=>r.json());if(g.merch){M=g.merch;tiles()}}catch(e){}}
 
 GM.then(g=>{
@@ -123,23 +136,51 @@ let onYes=null;
 function modal(o){$('mt').textContent=o.title||'Are you sure?';$('mp').innerHTML=o.body;$('mw').hidden=!o.warn;$('mw').textContent=o.warn||'';$('mq').hidden=!o.qty;$('my').textContent=o.yes||'Yes, give it';$('my').hidden=o.noYes;$('mc').textContent=o.cancel||'Cancel';$('my').disabled=false;onYes=o.onYes;$('md').classList.add('on')}
 const closeM=()=>{$('md').classList.remove('on');onYes=null};
 $('mc').onclick=closeM;$('my').onclick=()=>{if(onYes)onYes()};
-$('tiles').onclick=e=>{const b=e.target.closest('.tl');if(!b||b.disabled)return;const i=+b.dataset.i;pick=i<0?null:M[i];$('q').value=1;
- modal(pick?{body:'Give <b>'+esc(pick.name)+'</b> to<br><b>'+esc(P.fullname)+'</b> (@'+esc(P.username)+')?',qty:1,onYes:()=>send(false)}
-            :{body:'Record <b>'+esc(P.fullname)+'</b> (@'+esc(P.username)+')<br>with <b>no merch</b>?',yes:'Yes, record',onYes:()=>send(false)})};
+function tog(i){$('e2').textContent='';if(i<0){none=!none;if(none)sel={}}else{const m=M[i];if(!m||!(m.rem>0))return;if(sel[m.name]!=null)delete sel[m.name];else{sel[m.name]=1;none=false}}tiles()}
+$('tiles').onclick=e=>{const b=e.target.closest('button[data-a]');
+ if(b){e.stopPropagation();const m=M[+b.dataset.i];$('e2').textContent='';if(b.dataset.a=='p'){if(sel[m.name]<m.rem)sel[m.name]++;else $('e2').textContent='Only '+m.rem+' '+m.name+' left.'}else{sel[m.name]--;if(sel[m.name]<1)delete sel[m.name]}tiles();return}
+ const t=e.target.closest('.tl');if(!t||t.classList.contains('off'))return;tog(+t.dataset.i)};
+$('tiles').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('button'))return;const t=e.target.closest('.tl');if(!t||t.classList.contains('off'))return;e.preventDefault();tog(+t.dataset.i)};
+const items=()=>Object.keys(sel).map(n=>({merch:n,qty:sel[n]}));
+const itemsHtml=a=>'<ul class="cl">'+a.map(x=>'<li><b>'+esc(x.merch)+'</b> × '+x.qty+'</li>').join('')+'</ul>';
+$('rv').onclick=()=>{const a=items();
+ if(!a.length&&!none){$('e2').textContent='Pick at least one prize, or tap No merch.';return}$('e2').textContent='';
+ modal(none?{body:'Record <b>'+esc(P.fullname)+'</b> (@'+esc(P.username)+')<br>with <b>no merch</b>?',yes:'Yes, record',onYes:()=>send()}
+           :{body:'Give these to <b>'+esc(P.fullname)+'</b> (@'+esc(P.username)+')?'+itemsHtml(a),yes:'Yes, give them',onYes:()=>send()})};
 
-async function send(force){
+const post=o=>fetch(API,{method:'POST',body:JSON.stringify({action:'track',g:Q,...P,note:'',...o})}).then(x=>x.json());
+function finish(saved,list){count++;ladd(P.username,P.contact);closeM();if(list)M=list;sel={};none=false;savedAny=false;tiles();
+ $('dm').innerHTML='<b>'+esc(P.fullname)+'</b><br>'+(saved.length?saved.map(x=>esc(x.merch)+(x.qty>1?' × '+x.qty:'')).join('<br>'):'No merch');
+ $('cnt').textContent='Recorded this session: '+count;stage('done');scrollTo(0,0)}
+async function send(){
  if(busy)return;if(!navigator.onLine){modal({title:'No internet',body:'Please reconnect, then try again.',noYes:1,cancel:'OK'});return}
- const qty=pick?Math.max(1,Math.floor(+$('q').value||1)):0;
  busy=$('my').disabled=true;
  try{
-  const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'track',g:Q,...P,merch:pick?pick.name:'',qty:qty,note:'',force:!!force})}).then(x=>x.json());
-  busy=false;
-  if(r.duplicate){closeM();ladd(P.username,P.contact);rejectDup(r.field);return}
-  if(r.error){const f=friendly(r.error);modal({title:'Could not save',body:esc(f),noYes:1,cancel:'OK'});if(f!==r.error)refresh();return}
-  count++;ladd(P.username,P.contact);closeM();M=r.list||M;tiles();
-  $('dm').innerHTML='<b>'+esc(P.fullname)+'</b><br>'+(r.merch=='None'?'No merch':esc(r.merch)+(r.qty>1?' × '+r.qty:''));
-  $('cnt').textContent='Recorded this session: '+count;stage('done');scrollTo(0,0);
- }catch(e){busy=false;modal({title:'Connection problem',body:'Please check your signal and try again.',noYes:1,cancel:'OK'})}
+  if(none){const r=await post({merch:'',qty:0,force:false});busy=false;
+   if(r.duplicate){closeM();ladd(P.username,P.contact);rejectDup(r.field);return}
+   if(r.error){modal({title:'Could not save',body:esc(friendly(r.error)),noYes:1,cancel:'OK'});return}
+   finish([],r.list);return}
+  const a=items();
+  /* 1) one request, all items together (needs the 'trackmulti' action in the Apps Script) */
+  let r=null;try{r=await fetch(API,{method:'POST',body:JSON.stringify({action:'trackmulti',g:Q,...P,note:'',items:a,force:savedAny})}).then(x=>x.json())}catch(e){throw e}
+  const noMulti=!r||(r.error&&/unknown|unsupported|invalid action|no action/i.test(r.error));
+  if(!noMulti){busy=false;
+   if(r.duplicate){closeM();ladd(P.username,P.contact);rejectDup(r.field);return}
+   if(r.error){const f=friendly(r.error);modal({title:'Could not save',body:esc(f),noYes:1,cancel:'OK'});if(f!==r.error)refresh();return}
+   finish(r.items||a,r.list);return}
+  /* 2) fallback: older Apps Script. Save item by item. The 2nd item onward skips the duplicate check. */
+  const done=[];let list=null;
+  for(let k=0;k<a.length;k++){
+   const x=a[k];let q;
+   try{q=await post({merch:x.merch,qty:x.qty,force:savedAny||done.length>0})}catch(e){q={error:'Connection problem'}}
+   if(q.duplicate&&!done.length&&!savedAny){busy=false;closeM();ladd(P.username,P.contact);rejectDup(q.field);return}
+   if(q.error||q.duplicate){busy=false;
+    done.forEach(d=>delete sel[d.merch]);if(done.length)savedAny=true;if(list)M=list;
+    modal({title:done.length?'Only some items were saved':'Could not save',body:(done.length?'<b>Saved:</b>'+itemsHtml(done)+'<b>Not saved:</b> '+esc(x.merch)+'<br><br>':'')+esc(friendly(q.error||'This item was already recorded for this player.'))+(done.length?'<br><br>Fix it and tap Review again. Saved items will not be sent twice.':''),noYes:1,cancel:'OK'});
+    tiles();if(!done.length)refresh();return}
+   done.push(x);list=q.list||list}
+  busy=false;finish(done,list);
+ }catch(e){busy=false;modal({title:'Connection problem',body:'Please check your signal and try again. If some items may have saved, check the Event Games admin before retrying.',noYes:1,cancel:'OK'})}
 }
-$('nx').onclick=()=>{['u','n','a','c'].forEach(i=>$(i).value='');P=null;pick=null;stage('st1');scrollTo(0,0);$('u').focus()};
+$('nx').onclick=()=>{['u','n','a','c'].forEach(i=>$(i).value='');P=null;sel={};none=false;savedAny=false;stage('st1');scrollTo(0,0);$('u').focus()};
 </script></body></html>
