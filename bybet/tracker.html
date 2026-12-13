@@ -163,7 +163,7 @@ async function send(){
   const a=items();
   /* 1) one request, all items together (needs the 'trackmulti' action in the Apps Script) */
   let r=null;try{r=await fetch(API,{method:'POST',body:JSON.stringify({action:'trackmulti',g:Q,...P,note:'',items:a,force:savedAny})}).then(x=>x.json())}catch(e){throw e}
-  const noMulti=!r||(r.error&&/unknown|unsupported|invalid action|no action/i.test(r.error));
+  const noMulti=!r||(r.error&&/unknown|unsupported|invalid action|no action|passcode/i.test(r.error));
   if(!noMulti){busy=false;
    if(r.duplicate){closeM();ladd(P.username,P.contact);rejectDup(r.field);return}
    if(r.error){const f=friendly(r.error);modal({title:'Could not save',body:esc(f),noYes:1,cancel:'OK'});if(f!==r.error)refresh();return}
