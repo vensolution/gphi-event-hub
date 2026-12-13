@@ -1,6 +1,12 @@
-# Changelog (V1 to V17)
+# Changelog (V1 to V18)
 
 Dates are the file dates in your packages. Phone-friendly notes are in the README.
+
+## V18: Physical Game Tracker, several items per player
+- Step 2 is tap-to-select: pick many prizes, set the quantity on each (capped at stock), review once, save once. "No merch" stays separate.
+- Still recorded to the Google Sheet: one row per item, same columns. Void works per row.
+- Sends one `trackmulti` request; if the Apps Script does not know it yet, it falls back to saving item by item with `track` (see `docs/TRACKER-MULTI-ITEM.md`).
+- Files: `bybet/tracker.html`, `docs/TRACKER-MULTI-ITEM.md`.
 
 ## V17: Station 1 comes from your Spin the Wheel / Game Tracker sheet
 - **No second registration.** The quiz reads your "SPIN THE WHEEL / GAME TRACKER BACK END" sheet (tabs `SPIN THE WHEEL - DATA` and `PHYSICAL GAME TRACKER - DATA`, read only). A player who is in either tab for the event is DONE. Only username + full name are read, never contact numbers. Voided tracker entries do not count.
